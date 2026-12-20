@@ -109,3 +109,65 @@ def test_line_item_without_qty_infers_quantity():
              "Subtotal: INR 28,876.14"]
     items = extract_line_items(lines)
     assert items[0]["quantity"] == 2 and items[0]["consistent"]
+
+
+# two-column resume as PDF text extraction delivers it: the columns of
+# one row are joined by two or more spaces
+TWO_COLUMN_RESUME = """ANITHA K
+FINANCE EXECUTIVE
+About Me
+Currently working as Finance  EXPERIENCE
+Executive in a private company.  ACME TRADERS PRIVATE LIMITED
++91 9876543210  April'2024 - Present.
+anitha.k92@example.com  I work as an Executive - Finance.
+Gandhi Nagar, Adyar,
+Invoice Raising & Verification, along with GST Filing,
+Chennai - 20
+LANGUAGE
+EDUCATION
+English  STELLA MARIS COLLEGE
+Tamil  M. Com Banking and Insurance Management
+2020 - 2022 passed out with 68%
+B. Com Bank Management
+HSC (2017) 87%
+"""
+
+
+def _resume_fields(text: str) -> dict:
+    return {f.name: f for f in extract_fields("resume", text, [])}
+
+
+def test_resume_name_is_not_a_job_title():
+    fields = _resume_fields(TWO_COLUMN_RESUME)
+    assert fields["name"].value == "ANITHA K"
+
+
+def test_resume_name_prefers_email_match_over_heading():
+    text = "CURRICULUM VITAE\nRavi Kumar\nravi.kumar@example.com\n"
+    assert _resume_fields(text)["name"].value == "Ravi Kumar"
+
+
+def test_resume_education_ignores_other_column_and_about_me():
+    education = _resume_fields(TWO_COLUMN_RESUME)["education"].value
+    assert education == ["M. Com Banking and Insurance Management",
+                         "B. Com Bank Management", "HSC (2017) 87%"]
+
+
+def test_resume_education_skips_sentences_and_keeps_year():
+    text = ("Ravi Kumar\nravi@example.com\n"
+            "experience backed by a B.Com in Accounting and a strong base"
+            " for compliance work.\nB.COM  2024\n")
+    assert _resume_fields(text)["education"].value == ["B.COM (2024)"]
+
+
+def test_resume_location_rebuilds_wrapped_address():
+    fields = _resume_fields(TWO_COLUMN_RESUME)
+    assert fields["location"].value == "Gandhi Nagar, Adyar, Chennai - 20"
+
+
+def test_resume_location_never_a_phone_number():
+    text = "Ravi Kumar  9876543210\nravi@example.com\n"
+    entities = [{"text": "9876543210", "label": "ADDRESS", "start": 12,
+                 "end": 22, "score": 0.9, "source": "transformer"}]
+    fields = {f.name: f for f in extract_fields("resume", text, entities)}
+    assert fields["location"].value is None

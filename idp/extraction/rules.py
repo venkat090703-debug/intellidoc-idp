@@ -203,11 +203,33 @@ SKILLS = (
     "Accounting", "Tally", "SAP", "Salesforce", "Figma", "Photoshop",
     "Digital Marketing", "SEO", "Content Writing", "Customer Service",
 )
+# Short abbreviations (BE, M.E) are matched case-sensitively so that
+# ordinary words such as "be" or "About Me" are not taken as degrees.
 DEGREES = re.compile(
-    r"\b(B\.?\s?Tech|M\.?\s?Tech|B\.?E\.?|M\.?E\.?|B\.?\s?Sc|M\.?\s?Sc|B\.?\s?Com|"
-    r"M\.?\s?Com|BCA|MCA|BBA|MBA|Ph\.?\s?D|Bachelor(?:'s)? of [A-Za-z ]+|"
-    r"Master(?:'s)? of [A-Za-z ]+|Diploma in [A-Za-z ]+|HSC|SSC|"
-    r"Higher Secondary|12th|10th)\b", re.I)
+    r"\b(B\.?\s?Tech|M\.?\s?Tech|(?-i:B\.\s?E|M\.\s?E|BE)|B\.?\s?Sc|"
+    r"M\.?\s?Sc|B\.?\s?Com|M\.?\s?Com|BCA|MCA|BBA|MBA|Ph\.?\s?D|PGDM|"
+    r"Bachelor(?:'s)? of [A-Za-z ]+|Master(?:'s)? of [A-Za-z ]+|"
+    r"Diploma in [A-Za-z ]+|HSC|SSLC|SSC|Higher Secondary|12th|10th)\b",
+    re.I)
+CITIES = (
+    "Agra", "Ahmedabad", "Amritsar", "Bangalore", "Bengaluru", "Bhopal",
+    "Bhubaneswar", "Chandigarh", "Chennai", "Coimbatore", "Dehradun",
+    "Delhi", "New Delhi", "Faridabad", "Ghaziabad", "Goa", "Gurgaon",
+    "Gurugram", "Guwahati", "Hyderabad", "Indore", "Jaipur", "Kanpur",
+    "Kochi", "Kolkata", "Kozhikode", "Lucknow", "Ludhiana", "Madurai",
+    "Mangalore", "Mumbai", "Mysore", "Mysuru", "Nagpur", "Nashik",
+    "Noida", "Patna", "Pondicherry", "Puducherry", "Pune", "Raipur",
+    "Rajkot", "Ranchi", "Salem", "Surat", "Thane", "Thiruvananthapuram",
+    "Tiruchirappalli", "Trichy", "Vadodara", "Varanasi", "Vellore",
+    "Vijayawada", "Visakhapatnam", "Tamil Nadu", "Karnataka", "Kerala",
+    "Maharashtra", "Telangana", "Andhra Pradesh", "Gujarat", "Rajasthan",
+    "Uttar Pradesh", "West Bengal", "Punjab", "Haryana", "Odisha",
+    "London", "Singapore", "Dubai", "New York", "San Francisco",
+    "Toronto", "Sydney",
+)
+_CITY = re.compile(r"\b(" + "|".join(CITIES) + r")\b", re.I)
+_CELL_SPLIT = re.compile(r"\s{2,}|\s+\|\s+")
+_YEAR_CELL = re.compile(r"^\(?(?:19|20)\d{2}(?:\s*-\s*(?:19|20)\d{2})?\)?$")
 
 
 def find_skills(text: str) -> list[str]:
@@ -221,9 +243,84 @@ def find_skills(text: str) -> list[str]:
     return found
 
 
+def cells(line: str) -> list[str]:
+    """Split a line into cells.
+
+    Two-column layouts (common in resumes) are read as one line with the
+    columns joined by two or more spaces; " | " separators are also split.
+
+    Args:
+        line: One line of cleaned text.
+
+    Returns:
+        The non-empty cells, stripped of spaces and stray punctuation.
+    """
+    return [c.strip(" ;:|") for c in _CELL_SPLIT.split(line)
+            if c.strip(" ;:|")]
+
+
+def _is_sentence(cell: str) -> bool:
+    """True for prose (summary text) rather than a short heading/value."""
+    return cell[:1].islower() or len(cell.split()) > 14
+
+
 def find_education(lines: list[str]) -> list[str]:
-    """Return lines that mention a degree or qualification."""
-    return [line.strip() for line in lines if DEGREES.search(line)][:6]
+    """Return the degrees / qualifications mentioned in ``lines``.
+
+    Each line is split into cells first, so text from a neighbouring
+    column ("Tamil", "About Me") does not leak into a degree. Sentences
+    that merely mention a degree ("...backed by a B.Com in...") are
+    skipped. A year in the next cell is kept, e.g. "B.Com (2024)".
+
+    Args:
+        lines: Cleaned text lines of the document.
+
+    Returns:
+        Up to six unique qualification strings in reading order.
+    """
+    found: list[str] = []
+    for line in lines:
+        row = cells(line)
+        for i, cell in enumerate(row):
+            if not DEGREES.search(cell) or _is_sentence(cell):
+                continue
+            value = cell.strip(" ,.-")
+            if i + 1 < len(row) and _YEAR_CELL.match(row[i + 1]):
+                value += f" ({row[i + 1].strip('()')})"
+            if value.lower() not in (f.lower() for f in found):
+                found.append(value)
+    return found[:6]
+
+
+def find_location(lines: list[str]) -> str | None:
+    """Return the first cell that names a known city or state.
+
+    When the cell holds only the city ("Chennai - 20"), a short address
+    cell ending in a comma on one of the two lines above is prepended,
+    which rebuilds addresses that wrap inside a narrow resume column.
+
+    Args:
+        lines: Cleaned text lines, usually the top of a resume.
+
+    Returns:
+        The location text, or ``None`` if no known place is mentioned.
+    """
+    for index, line in enumerate(lines):
+        for cell in cells(line):
+            if "@" in cell or _is_sentence(cell) or \
+                    len(cell.split()) > 10 or not _CITY.search(cell):
+                continue
+            value = cell.strip(" ,")
+            if len(value.split()) <= 4 and "," not in value:
+                for prev in reversed(lines[max(0, index - 2):index]):
+                    head = next((c for c in cells(prev)
+                                 if c.endswith(",")
+                                 and len(c.split()) <= 5), None)
+                    if head:
+                        value = f"{head} {value}"
+                        break
+            return value
+    return None
 
 
 def find_experience_years(text: str) -> float | None:
