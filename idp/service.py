@@ -40,6 +40,17 @@ def process_and_store(filename: str, data: bytes,
     result = DocumentPipeline(options).process(filename, data)
     if not persist:
         return result
+    repo = DocumentRepository()
+    try:  # audit hint: the same file was submitted before
+        previous = repo.find_by_sha256(result.debug.get("sha256", ""))
+    except Exception:  # database down: handled again below
+        previous = None
+    if previous:
+        result.issues.append(ValidationIssue(
+            "document", "info",
+            f"Identical file already processed on "
+            f"{previous['created_at'][:16].replace('T', ' ')} as "
+            f"'{previous['filename']}' (id {previous['document_id'][:8]})."))
     document_id = str(uuid.uuid4())
     uri = None
     try:
@@ -50,8 +61,7 @@ def process_and_store(filename: str, data: bytes,
         result.issues.append(ValidationIssue(
             "storage", "warning", f"Original file not stored: {exc}"))
     try:
-        result.document_id = DocumentRepository().save(result, uri,
-                                                       document_id)
+        result.document_id = repo.save(result, uri, document_id)
     except Exception as exc:  # database down / misconfigured
         log.error("Database save failed for %s: %s", filename, exc)
         result.issues.append(ValidationIssue(

@@ -27,11 +27,13 @@ def test_low_confidence_needs_review():
 
 
 def test_invoice_totals_must_add_up():
-    fields = [_field("subtotal", 100.0), _field("tax_amount", 18.0),
+    # 7 % and the implied 50 % are not standard rates: nothing can be
+    # inferred safely, so the mismatch must be reported
+    fields = [_field("subtotal", 100.0), _field("tax_amount", 7.0),
               _field("total_amount", 150.0)]
     issues = validate("invoice", fields)
     assert any("does not match" in i.message for i in issues)
-    fields[2].value = 118.0
+    fields[2].value = 107.0
     fields[2].status = "ok"
     assert not any("does not match" in i.message
                    for i in validate("invoice", fields))
@@ -64,3 +66,37 @@ def test_discharge_before_admission():
               _field("discharge_date", "2026-05-01")]
     issues = validate("insurance_claim", fields)
     assert any(i.field == "discharge_date" for i in issues)
+
+
+def test_misread_total_is_inferred_from_subtotal_and_tax():
+    fields = [_field("subtotal", 70144.88), _field("tax_amount", 3507.24),
+              _field("total_amount", 73.0)]
+    validate("invoice", fields)
+    total = fields[2]
+    assert total.value == 73652.12
+    assert total.method == "inferred" and total.status == "review"
+    assert "73.0" in total.message
+
+
+def test_misread_tax_is_inferred_from_total():
+    fields = [_field("subtotal", 1000.0), _field("tax_amount", 1.8),
+              _field("total_amount", 1180.0)]
+    validate("invoice", fields)
+    assert fields[1].value == 180.0
+
+
+def test_subtotal_inferred_from_consistent_line_items():
+    items = [{"amount": 600.0, "consistent": True},
+             {"amount": 400.0, "consistent": True}]
+    fields = [_field("line_items", items), _field("subtotal", 100.0),
+              _field("tax_amount", 180.0), _field("total_amount", 1180.0)]
+    validate("invoice", fields)
+    assert fields[1].value == 1000.0
+
+
+def test_consistent_invoice_is_left_alone():
+    fields = [_field("subtotal", 1000.0), _field("tax_amount", 180.0),
+              _field("total_amount", 1180.0)]
+    issues = validate("invoice", fields)
+    assert all(f.method == "rule" and f.status == "ok" for f in fields)
+    assert not issues

@@ -4,7 +4,9 @@ Environment variables must be set before ``idp.config`` is imported, so
 this happens at module import time of conftest (pytest loads it first).
 """
 
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -13,12 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 _TMP = Path(tempfile.mkdtemp(prefix="idp_tests_"))
+atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
 os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["IDP_LOCAL_STORAGE_DIR"] = str(_TMP / "uploads")
 os.environ["IDP_STORAGE"] = "local"
 # keep unit tests fast and deterministic: models are tested separately
 os.environ.setdefault("IDP_USE_TRANSFORMER", "0")
 os.environ.setdefault("IDP_USE_SPACY", "0")
+os.environ.setdefault("IDP_WARM_UP", "0")
 
 import pytest  # noqa: E402
 

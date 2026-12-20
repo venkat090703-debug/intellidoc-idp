@@ -78,6 +78,7 @@ class PageResult:
     width: int
     height: int
     skew_angle: float = 0.0
+    rereads: int = 0  # low-confidence lines re-read by a second opinion
 
     @property
     def text(self) -> str:
@@ -140,6 +141,7 @@ class DocumentResult:
     entities: list[dict[str, Any]] = field(default_factory=list)
     processing_ms: int = 0
     document_id: str | None = None
+    timings: dict[str, int] = field(default_factory=dict)  # ms per stage
     # In-memory only (never serialised): page images and preprocessing
     # steps for the UI, keyed by page number.
     debug: dict[str, Any] = field(default_factory=dict, repr=False)
@@ -180,6 +182,8 @@ class DocumentResult:
             "mean_ocr_confidence": round(self.mean_ocr_confidence, 3),
             "needs_review": self.needs_review,
             "processing_ms": self.processing_ms,
+            "timings_ms": self.timings,
+            "ocr_rereads": sum(p.rereads for p in self.pages),
             "fields": [f.to_dict() for f in self.fields],
             "issues": [i.to_dict() for i in self.issues],
             "entities": self.entities,

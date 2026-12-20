@@ -9,6 +9,9 @@ Checks applied to the extracted fields:
   checksum, passport, GSTIN)
 * e-mail / phone formats
 * low-confidence values -> status ``review`` (highlighted in the UI)
+* invoice amount reconciliation: when subtotal, tax, total and line
+  items disagree, the one value that breaks the arithmetic is inferred
+  from the others (status ``review``, method ``inferred``)
 """
 
 from __future__ import annotations
@@ -58,6 +61,76 @@ def _check_id(field: ExtractedField, id_type: str | None,
               "digits.", issues, "error")
 
 
+# Common GST / VAT rates used to judge which amount is plausible.
+TAX_RATES = (0.03, 0.05, 0.10, 0.12, 0.18, 0.20, 0.28)
+
+
+def _close(a: float, b: float) -> bool:
+    return abs(a - b) <= max(1.0, 0.005 * max(abs(a), abs(b)))
+
+
+def _number(field: ExtractedField | None) -> float | None:
+    if field is None or isinstance(field.value, bool):
+        return None
+    return field.value if isinstance(field.value, (int, float)) else None
+
+
+def reconcile_invoice_amounts(by_name: dict[str, ExtractedField],
+                              ) -> list[ValidationIssue]:
+    """Repair the one invoice amount that breaks the arithmetic.
+
+    Rules, applied in order:
+
+    1. Subtotal missing or wrong, but the (self-consistent) line items
+       plus tax equal the total -> subtotal = sum of line items.
+    2. Subtotal + tax != total: if the printed tax is a plausible rate
+       of the subtotal but ``total - subtotal`` is not, the total was
+       misread -> total = subtotal + tax; the reverse fixes the tax.
+    3. Total missing -> subtotal + tax.
+
+    Every inferred value keeps the OCR reading in its message and is
+    marked for review, so a human always confirms the change.
+    """
+    issues: list[ValidationIssue] = []
+    sub_f = by_name.get("subtotal")
+    tax_f = by_name.get("tax_amount")
+    tot_f = by_name.get("total_amount")
+    items_f = by_name.get("line_items")
+    sub, tax, tot = _number(sub_f), _number(tax_f), _number(tot_f)
+    items = items_f.value if items_f and items_f.value else []
+    item_sum = (round(sum(i["amount"] for i in items), 2)
+                if items and all(i.get("consistent") for i in items)
+                else None)
+
+    def infer(field: ExtractedField, new: float, why: str) -> float:
+        old = field.value
+        field.value = round(new, 2)
+        field.method = "inferred"
+        field.confidence = 0.7
+        field.message = f"Inferred from {why} (OCR read: {old})."
+        issues.append(ValidationIssue(field.name, "warning", field.message))
+        return field.value
+
+    if (item_sum is not None and sub_f is not None
+            and (sub is None or not _close(sub, item_sum))
+            and (sub is None or (tax is not None and tot is not None
+                                 and _close(item_sum + tax, tot)))):
+        sub = infer(sub_f, item_sum, "the sum of the line items")
+    if sub is not None and tax is not None and tot is not None \
+            and not _close(sub + tax, tot):
+        tax_plausible = any(_close(tax, sub * r) for r in TAX_RATES)
+        implied_plausible = any(_close(tot - sub, sub * r)
+                                for r in TAX_RATES)
+        if tax_plausible and not implied_plausible:
+            infer(tot_f, sub + tax, "subtotal + tax")
+        elif implied_plausible and not tax_plausible:
+            infer(tax_f, tot - sub, "total - subtotal")
+    elif tot is None and tot_f is not None and sub is not None \
+            and tax is not None:
+        infer(tot_f, sub + tax, "subtotal + tax")
+    return issues
+
+
 def validate(doc_type: str, fields: list[ExtractedField],
              review_threshold: float | None = None,
              today: date | None = None) -> list[ValidationIssue]:
@@ -81,6 +154,8 @@ def validate(doc_type: str, fields: list[ExtractedField],
     specs = {spec.name: spec for spec in specs_for(doc_type)}
     by_name = {f.name: f for f in fields}
     issues: list[ValidationIssue] = []
+    if doc_type == "invoice":
+        issues.extend(reconcile_invoice_amounts(by_name))
 
     for field in fields:
         spec = specs.get(field.name)
@@ -93,7 +168,7 @@ def validate(doc_type: str, fields: list[ExtractedField],
             else:
                 field.status = "missing"
             continue
-        field.status = "ok"
+        field.status = "review" if field.method == "inferred" else "ok"
         if spec.kind == "date":
             parsed = _as_date(field.value)
             if parsed is None:

@@ -2,29 +2,29 @@
 
 Documents: **48**  
 Document-type accuracy: **100.0%**  
-Overall field accuracy: **98.2%**  
-OCR text similarity: **99.8%**  
-Mean time per document: **18.2 s**
+Overall field accuracy: **99.7%**  
+OCR text similarity: **100.0%**  
+Mean time per document: **4.1 s**
 
 ## Field accuracy by document type
 
 | Document type | Accuracy |
 |---|---|
-| invoice | 93.9% |
+| invoice | 100.0% |
 | id_card | 100.0% |
 | resume | 100.0% |
 | insurance_claim | 97.9% |
-| medical_record | 98.2% |
+| medical_record | 100.0% |
 | shipping_document | 100.0% |
 | application_form | 100.0% |
-| report | 95.8% |
+| report | 100.0% |
 
 ## Field accuracy by input format
 
 | Format | Accuracy |
 |---|---|
-| png | 98.4% |
-| jpg | 96.1% |
+| png | 100.0% |
+| jpg | 99.2% |
 | pdf | 100.0% |
 
 ## Field accuracy by field
@@ -47,8 +47,8 @@ Mean time per document: **18.2 s**
 | id_card.id_number | 100.0% |
 | id_card.id_type | 100.0% |
 | id_card.name | 100.0% |
-| insurance_claim.admission_date | 100.0% |
-| insurance_claim.claim_amount | 83.3% |
+| insurance_claim.admission_date | 83.3% |
+| insurance_claim.claim_amount | 100.0% |
 | insurance_claim.claim_number | 100.0% |
 | insurance_claim.claimant_name | 100.0% |
 | insurance_claim.diagnosis | 100.0% |
@@ -57,18 +57,18 @@ Mean time per document: **18.2 s**
 | insurance_claim.policy_number | 100.0% |
 | invoice.currency | 100.0% |
 | invoice.customer_name | 100.0% |
-| invoice.due_date | 83.3% |
+| invoice.due_date | 100.0% |
 | invoice.invoice_date | 100.0% |
 | invoice.invoice_number | 100.0% |
 | invoice.line_items | 100.0% |
 | invoice.subtotal | 100.0% |
 | invoice.tax_amount | 100.0% |
-| invoice.total_amount | 83.3% |
-| invoice.vendor_gstin | 66.7% |
+| invoice.total_amount | 100.0% |
+| invoice.vendor_gstin | 100.0% |
 | invoice.vendor_name | 100.0% |
 | medical_record.age | 100.0% |
 | medical_record.diagnosis | 100.0% |
-| medical_record.doctor_name | 83.3% |
+| medical_record.doctor_name | 100.0% |
 | medical_record.gender | 100.0% |
 | medical_record.patient_id | 100.0% |
 | medical_record.patient_name | 100.0% |
@@ -77,7 +77,7 @@ Mean time per document: **18.2 s**
 | medical_record.visit_date | 100.0% |
 | report.author | 100.0% |
 | report.organization | 100.0% |
-| report.report_date | 83.3% |
+| report.report_date | 100.0% |
 | report.title | 100.0% |
 | resume.education | 100.0% |
 | resume.email | 100.0% |

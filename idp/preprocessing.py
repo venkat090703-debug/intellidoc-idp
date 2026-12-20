@@ -4,7 +4,8 @@ Steps (each can be switched off):
 
 1. resize      - upscale small images so characters are ~20-30 px tall
 2. grayscale   - drop colour information
-3. denoise     - remove scanner speckle (non-local means)
+3. denoise     - remove scanner speckle (non-local means); skipped
+                 automatically on clean images, where it only costs time
 4. deskew      - straighten slightly rotated scans
 5. threshold   - adaptive binarisation for uneven lighting (optional)
 """
@@ -20,6 +21,9 @@ import numpy as np
 MIN_WIDTH = 1000
 # Very large images are downscaled to keep OCR fast.
 MAX_WIDTH = 2500
+# Mean |pixel - 3x3 median| above which an image counts as noisy.
+# Clean renders/scans measure ~0.8-1.3, phone photos/noisy scans 2+.
+NOISE_THRESHOLD = 1.5
 
 
 @dataclass
@@ -29,6 +33,7 @@ class PreprocessOptions:
     resize: bool = True
     grayscale: bool = True
     denoise: bool = True
+    denoise_only_if_noisy: bool = True  # skip the ~1 s step on clean pages
     deskew: bool = True
     threshold: bool = False  # EasyOCR reads grayscale better than binary
 
@@ -40,6 +45,7 @@ class PreprocessResult:
     image: np.ndarray
     skew_angle: float
     steps: dict[str, np.ndarray] = field(default_factory=dict)
+    noise_level: float = 0.0
 
 
 def resize_for_ocr(image: np.ndarray) -> np.ndarray:
@@ -62,6 +68,15 @@ def to_grayscale(image: np.ndarray) -> np.ndarray:
     if image.ndim == 2:
         return image
     return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+
+def estimate_noise(gray: np.ndarray) -> float:
+    """Mean absolute difference to a 3x3 median-filtered copy.
+
+    Speckle noise changes many pixels that a median filter removes, so
+    the value is low for clean pages and high for grainy scans.
+    """
+    return float(np.mean(cv2.absdiff(gray, cv2.medianBlur(gray, 3))))
 
 
 def denoise(gray: np.ndarray) -> np.ndarray:
@@ -97,14 +112,18 @@ def estimate_skew(gray: np.ndarray, max_angle: float = 8.0,
         return 0.0
     h, w = binary.shape
     center = (w / 2, h / 2)
-    best_angle, best_score = 0.0, -1.0
-    for angle in np.arange(-max_angle, max_angle + step, step):
+
+    def score(angle: float) -> float:
         matrix = cv2.getRotationMatrix2D(center, float(angle), 1.0)
         rotated = cv2.warpAffine(binary, matrix, (w, h),
                                  flags=cv2.INTER_NEAREST, borderValue=0)
-        score = float(np.var(rotated.sum(axis=1)))
-        if score > best_score:
-            best_angle, best_score = float(angle), score
+        return float(np.var(rotated.sum(axis=1)))
+
+    # coarse-to-fine: 1-degree steps, then ``step`` around the best one
+    coarse = np.arange(-max_angle, max_angle + 1, 1.0)
+    best_angle = max(coarse, key=score)
+    fine = np.arange(best_angle - 1, best_angle + 1 + step, step)
+    best_angle = float(max(fine, key=score))
     return round(best_angle, 2)
 
 
@@ -146,7 +165,9 @@ def preprocess(image: np.ndarray,
     if options.grayscale or options.denoise or options.threshold:
         current = to_grayscale(current)
         steps["grayscale"] = current
-    if options.denoise:
+    noise = estimate_noise(to_grayscale(current))
+    if options.denoise and (not options.denoise_only_if_noisy
+                            or noise > NOISE_THRESHOLD):
         current = denoise(current)
         steps["denoised"] = current
     angle = 0.0
@@ -157,4 +178,5 @@ def preprocess(image: np.ndarray,
     if options.threshold:
         current = adaptive_threshold(to_grayscale(current))
         steps["thresholded"] = current
-    return PreprocessResult(image=current, skew_angle=angle, steps=steps)
+    return PreprocessResult(image=current, skew_angle=angle, steps=steps,
+                            noise_level=round(noise, 2))

@@ -179,6 +179,15 @@ class DocumentRepository:
             rows = session.scalars(query.limit(limit).offset(offset)).all()
             return [self.to_dict(row) for row in rows]
 
+    def find_by_sha256(self, sha256: str) -> dict | None:
+        """Most recent earlier upload with identical content, if any."""
+        query = (select(DocumentRecord)
+                 .where(DocumentRecord.sha256 == sha256)
+                 .order_by(DocumentRecord.created_at.desc()).limit(1))
+        with get_session(self.url) as session:
+            row = session.scalars(query).first()
+            return self.to_dict(row) if row else None
+
     def stats(self) -> dict:
         """Counts per document type and review status."""
         with get_session(self.url) as session:

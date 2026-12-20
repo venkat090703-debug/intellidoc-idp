@@ -13,6 +13,8 @@ instead - the deployment used on AWS with docker-compose.
 from __future__ import annotations
 
 import json
+import threading
+import time
 from pathlib import Path
 
 import cv2
@@ -26,7 +28,7 @@ from idp.database import DocumentRepository
 from idp.extraction.fields import DOC_TYPE_LABELS, specs_for
 from idp.ingestion import IngestionError
 from idp.ocr import OCRError, available_engines
-from idp.pipeline import PipelineOptions
+from idp.pipeline import PipelineOptions, warm_up
 from idp.preprocessing import PreprocessOptions
 from idp.service import process_and_store
 
@@ -39,6 +41,30 @@ LANGUAGES = {"English": "en", "Hindi": "hi", "Tamil": "ta", "Telugu": "te",
              "French": "fr", "German": "de", "Spanish": "es"}
 STATUS_STYLE = {"ok": "#d1f2d9", "verified": "#cfe3ff", "review": "#fff1c2",
                 "missing": "#f1f1f1", "invalid": "#ffd6d6"}
+PREVIEW_WIDTH = 1000  # px; larger page images are shrunk before display
+STAGE_LABELS = {"ingestion": "Ingestion", "preprocess_ocr": "Preprocess + OCR",
+                "cleaning": "Cleaning", "classification": "Classification",
+                "ner": "NER", "extraction": "Extraction",
+                "validation": "Validation", "cache": "Cache lookup"}
+
+
+# ------------------------------------------------------------ warm-up ---
+@st.cache_resource(show_spinner=False)
+def start_warm_up() -> dict:
+    """Load all models once per server in a background thread.
+
+    The first visitor no longer waits ~30-60 s on their first document:
+    models load while they choose files. Processing simply waits on the
+    model locks if it starts before loading has finished.
+    """
+    state: dict = {"done": False, "timings": {}, "started": time.time()}
+
+    def run() -> None:
+        state["timings"] = warm_up()
+        state["done"] = True
+
+    threading.Thread(target=run, name="idp-warm-up", daemon=True).start()
+    return state
 
 
 # ------------------------------------------------------------ helpers ---
@@ -56,6 +82,16 @@ def clear_results() -> None:
     st.session_state["uploader_key"] += 1
 
 
+def shrink(image: np.ndarray) -> np.ndarray:
+    """Downscale wide images for display (less data sent to the browser)."""
+    width = image.shape[1]
+    if width <= PREVIEW_WIDTH:
+        return image
+    scale = PREVIEW_WIDTH / width
+    return cv2.resize(image, None, fx=scale, fy=scale,
+                      interpolation=cv2.INTER_AREA)
+
+
 def draw_boxes(image: np.ndarray, page: dict) -> np.ndarray:
     """Draw OCR line boxes coloured by confidence (green/orange/red)."""
     canvas = image.copy()
@@ -67,14 +103,14 @@ def draw_boxes(image: np.ndarray, page: dict) -> np.ndarray:
             (0, 150, 255) if conf >= 0.5 else (40, 40, 220))
         x0, y0, x1, y1 = line["bbox"]
         cv2.rectangle(canvas, (x0, y0), (x1, y1), color, 2)
-    return cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
+    return shrink(cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB))
 
 
 def to_rgb(image: np.ndarray) -> np.ndarray:
     """OpenCV BGR / gray image -> RGB for st.image."""
     if image.ndim == 2:
-        return image
-    return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        return shrink(image)
+    return shrink(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
 
 
 def format_value(value) -> str:
@@ -116,9 +152,16 @@ def style_status(frame: pd.DataFrame):
 def process_local(files, options: PipelineOptions, persist: bool) -> None:
     """Run the pipeline in this process (default mode)."""
     progress = st.progress(0.0, text="Starting...")
+    started = time.perf_counter()
     for index, (name, data) in enumerate(files, 1):
-        progress.progress((index - 1) / len(files),
-                          text=f"Processing {name} ({index}/{len(files)})")
+        done = index - 1
+        eta = ""
+        if done:
+            per_doc = (time.perf_counter() - started) / done
+            eta = f" · about {per_doc * (len(files) - done):.0f}s left"
+        progress.progress(done / len(files),
+                          text=f"Processing {name} ({index}/{len(files)})"
+                               f"{eta}")
         try:
             result = process_and_store(name, data, options, persist)
         except (IngestionError, OCRError) as exc:
@@ -129,6 +172,7 @@ def process_local(files, options: PipelineOptions, persist: bool) -> None:
                 f"{name}: unexpected error - {exc}")
             continue
         payload = result.to_dict(include_boxes=True)
+        payload["cache_hit"] = bool(result.debug.get("cache_hit"))
         images = {}
         for page in payload["pages"]:
             img = result.debug["images"].get(page["page_number"])
@@ -147,7 +191,8 @@ def process_remote(files, options: PipelineOptions) -> None:
     upload = [("files", (name, data)) for name, data in files]
     form = {"ocr_engine": options.ocr_engine,
             "languages": ",".join(options.languages),
-            "doc_type": options.doc_type or ""}
+            "doc_type": options.doc_type or "",
+            "second_opinion": str(options.second_opinion).lower()}
     try:
         with st.spinner("Waiting for the API..."):
             response = requests.post(
@@ -184,8 +229,8 @@ def sidebar() -> tuple[PipelineOptions, bool, bool]:
     engines = available_engines()
     engine = st.sidebar.selectbox(
         "OCR engine", ["auto"] + engines,
-        help="auto: PDF text layer if present, else Tesseract, else "
-             "EasyOCR")
+        help="auto: PDF text layer if present; English -> RapidOCR "
+             "(fastest); other languages -> Tesseract / EasyOCR")
     if not engines and not use_api:
         st.sidebar.error("No OCR engine installed - only digital PDFs "
                          "can be read.")
@@ -208,13 +253,34 @@ def sidebar() -> tuple[PipelineOptions, bool, bool]:
                                   settings.review_threshold, 0.05,
                                   help="Fields below this confidence are "
                                        "highlighted for manual review.")
+    second = st.sidebar.toggle(
+        "Second opinion on weak lines", value=True,
+        help="Re-read low-confidence lines (enlarged crop, second engine) "
+             "and keep the reading the engines agree on.")
+    use_cache = st.sidebar.toggle(
+        "Reuse results of identical files", value=True,
+        help="A re-uploaded file with the same settings returns instantly.")
     persist = st.sidebar.toggle("Save to database", value=True)
     st.sidebar.caption(f"Storage: `{settings.storage_backend}` · DB: "
                        f"`{settings.database_url.split(':', 1)[0]}`")
     options = PipelineOptions(
         ocr_engine=engine, languages=[LANGUAGES[x] for x in langs] or ["en"],
-        preprocess=prep, doc_type=doc_type, review_threshold=threshold)
+        preprocess=prep, doc_type=doc_type, review_threshold=threshold,
+        second_opinion=second, use_cache=use_cache)
+    show_model_status()
     return options, persist, use_api
+
+
+def show_model_status() -> None:
+    """Sidebar badge: are the models loaded yet?"""
+    state = start_warm_up()
+    if state["done"]:
+        total = sum(state["timings"].values())
+        st.sidebar.success(f"Models ready (loaded in {total:.0f}s)")
+    else:
+        waited = time.time() - state["started"]
+        st.sidebar.info(f"Loading models in the background... "
+                        f"({waited:.0f}s). You can upload meanwhile.")
 
 
 def show_result(item: dict, index: int) -> None:
@@ -224,14 +290,20 @@ def show_result(item: dict, index: int) -> None:
     title = (f"{'⚠️' if review else '✅'} {data['filename']} — "
              f"{DOC_TYPE_LABELS.get(data['doc_type'], data['doc_type'])}")
     with st.expander(title, expanded=index == 0):
-        cols = st.columns(5)
+        cols = st.columns(6)
         cols[0].metric("Type confidence",
                        f"{data['doc_type_confidence']:.0%}")
         cols[1].metric("OCR engine", data["ocr_engine"])
         cols[2].metric("OCR confidence",
                        f"{data['mean_ocr_confidence']:.0%}")
         cols[3].metric("Pages", data["page_count"])
-        cols[4].metric("Time", f"{data['processing_ms'] / 1000:.1f}s")
+        cols[4].metric("Re-read lines", data.get("ocr_rereads", 0),
+                       help="Low-confidence lines checked by a second "
+                            "opinion")
+        cols[5].metric("Time", f"{data['processing_ms'] / 1000:.1f}s")
+        if data.get("cache_hit"):
+            st.caption("⚡ Identical file processed earlier - result reused "
+                       "from cache.")
 
         for issue in data["issues"]:
             show = {"error": st.error, "warning": st.warning}.get(
@@ -264,7 +336,7 @@ def show_result(item: dict, index: int) -> None:
                 review_editor(data, frame, index)
 
         text_tabs = st.tabs(["Cleaned text", "Raw OCR text", "Entities",
-                             "JSON"])
+                             "Timing", "JSON"])
         text_tabs[0].text_area("Cleaned text", data["cleaned_text"],
                                height=260, key=f"clean_{index}",
                                label_visibility="collapsed")
@@ -276,8 +348,17 @@ def show_result(item: dict, index: int) -> None:
                                    hide_index=True, width="stretch")
         else:
             text_tabs[2].info("No entities (NER models unavailable).")
-        export = {k: v for k, v in data.items() if k != "pages"}
-        text_tabs[3].json(export, expanded=False)
+        timings = data.get("timings_ms") or {}
+        if timings:
+            series = pd.Series({STAGE_LABELS.get(k, k): v / 1000
+                                for k, v in timings.items()},
+                               name="seconds")
+            text_tabs[3].bar_chart(series, horizontal=True)
+        else:
+            text_tabs[3].info("No timing information.")
+        export = {k: v for k, v in data.items()
+                  if k not in {"pages", "cache_hit"}}
+        text_tabs[4].json(export, expanded=False)
 
         stem = Path(data["filename"]).stem
         d1, d2 = st.columns(2)
@@ -289,6 +370,49 @@ def show_result(item: dict, index: int) -> None:
                            frame.drop(columns=["key"]).to_csv(index=False),
                            f"{stem}_fields.csv", "text/csv",
                            key=f"csv_{index}", width="stretch")
+
+
+def batch_summary(results: list[dict]) -> None:
+    """One row per document plus combined downloads for the batch."""
+    rows, field_rows = [], []
+    for item in results:
+        data = item["data"]
+        found = sum(f["value"] not in (None, "", []) for f in data["fields"])
+        flagged = sum(f["status"] in {"review", "invalid"}
+                      for f in data["fields"])
+        rows.append({
+            "File": data["filename"],
+            "Type": DOC_TYPE_LABELS.get(data["doc_type"], data["doc_type"]),
+            "Type conf.": data["doc_type_confidence"],
+            "Fields found": f"{found}/{len(data['fields'])}",
+            "Flagged": flagged,
+            "Status": "⚠️ review" if data["needs_review"] else "✅ ok",
+            "Seconds": round(data["processing_ms"] / 1000, 2),
+        })
+        for f in data["fields"]:
+            field_rows.append({"file": data["filename"],
+                               "doc_type": data["doc_type"],
+                               "field": f["name"],
+                               "value": format_value(f["value"]),
+                               "confidence": f["confidence"],
+                               "status": f["status"]})
+    if len(results) > 1:
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
+                     column_config={"Type conf.":
+                                    st.column_config.ProgressColumn(
+                                        min_value=0.0, max_value=1.0,
+                                        format="%.2f")})
+    export = [{k: v for k, v in r["data"].items()
+               if k not in {"pages", "cache_hit"}} for r in results]
+    c1, c2, _ = st.columns([1, 1, 2])
+    c1.download_button("⬇️ All results (JSON)",
+                       json.dumps(export, indent=2, default=str),
+                       "intellidoc_results.json", "application/json",
+                       width="stretch", key="all_json")
+    c2.download_button("⬇️ All fields (CSV)",
+                       pd.DataFrame(field_rows).to_csv(index=False),
+                       "intellidoc_fields.csv", "text/csv",
+                       width="stretch", key="all_csv")
 
 
 def show_document(item: dict) -> None:
@@ -307,6 +431,11 @@ def show_document(item: dict) -> None:
                 for i, (name, img) in enumerate(steps.items()):
                     cols[i % len(cols)].image(img, caption=name,
                                               width="stretch")
+            item_data = item.get("data", {})
+            page_info = next((p for p in item_data.get("pages", [])
+                              if p["page_number"] == page), None)
+            if page_info is not None:
+                st.caption(f"Deskew angle: {page_info['skew_angle']}°")
     elif item.get("original") and not item["filename"].lower().endswith(
             ".pdf"):
         st.image(item["original"], width="stretch")
@@ -380,11 +509,12 @@ def about_tab() -> None:
 Upload (PDF / JPG / PNG)
  1 Ingestion     type, size, signature, page checks
  2 Preprocessing resize, grayscale, denoise, deskew, threshold
- 3 OCR router    PDF text layer | Tesseract | EasyOCR
+ 3 OCR router    PDF text layer | RapidOCR | Tesseract | EasyOCR
+                 + second opinion on low-confidence lines
  4 Cleaning      unicode, noise, digit look-alikes, spacing
  5 Classifier    TF-IDF + Logistic Regression
- 6 Extraction    regex rules + fine-tuned BERT NER + spaCy NER
- 7 Validation    formats, checksums, totals, dates
+ 6 Extraction    regex rules + fine-tuned MiniLM NER + spaCy NER
+ 7 Validation    formats, checksums, totals (with reconciliation), dates
  8 Persistence   local / S3 files + SQLite / PostgreSQL
 ```
 **Document types:** invoices, KYC ID cards (PAN / Aadhaar / passport),
@@ -392,6 +522,9 @@ resumes, insurance claims, medical records, shipping documents,
 government application forms and business reports.
 """)
     st.write("OCR engines available here:", available_engines() or "none")
+    state = start_warm_up()
+    if state["done"]:
+        st.write("Model load times (s):", state["timings"])
 
 
 def main() -> None:
@@ -438,6 +571,7 @@ def main() -> None:
             n_review = sum(r["data"]["needs_review"] for r in results)
             st.subheader(f"Results: {len(results)} document(s), "
                          f"{n_review} need review")
+            batch_summary(results)
             for index, item in enumerate(results):
                 show_result(item, index)
 

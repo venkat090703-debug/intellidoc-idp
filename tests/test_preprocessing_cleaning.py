@@ -31,11 +31,22 @@ def test_resize_upscales_small_images():
 
 def test_preprocess_records_steps():
     page = cv2.cvtColor(_text_page(), cv2.COLOR_GRAY2BGR)
-    result = preprocess(page, PreprocessOptions(threshold=True))
+    result = preprocess(page, PreprocessOptions(
+        threshold=True, denoise_only_if_noisy=False))
     assert list(result.steps) == ["original", "resized", "grayscale",
                                   "denoised", "deskewed", "thresholded"]
     assert result.image.ndim == 2
     assert set(np.unique(result.image)) <= {0, 255}
+
+
+def test_denoise_skipped_on_clean_page_but_run_on_noisy_one():
+    clean = cv2.cvtColor(_text_page(), cv2.COLOR_GRAY2BGR)
+    assert "denoised" not in preprocess(clean).steps
+    rng = np.random.default_rng(0)
+    noisy = np.clip(clean + rng.normal(0, 25, clean.shape), 0, 255)
+    result = preprocess(noisy.astype(np.uint8))
+    assert "denoised" in result.steps
+    assert result.noise_level > 1.5
 
 
 def test_clean_text_normalises_noise():

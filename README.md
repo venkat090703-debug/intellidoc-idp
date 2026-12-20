@@ -9,7 +9,7 @@ database, cloud storage and Docker/AWS deployment.
 > GUVI × HCL final project — *Intelligent Document Processing System
 > using NLP, Computer Vision and Cloud Deployment*.
 
-![pipeline](https://img.shields.io/badge/OCR-EasyOCR%20%7C%20Tesseract-blue)
+![pipeline](https://img.shields.io/badge/OCR-RapidOCR%20%7C%20Tesseract%20%7C%20EasyOCR-blue)
 ![nlp](https://img.shields.io/badge/NER-fine--tuned%20BERT%20%2B%20spaCy-green)
 ![api](https://img.shields.io/badge/API-FastAPI-teal)
 ![ui](https://img.shields.io/badge/UI-Streamlit-red)
@@ -22,8 +22,11 @@ database, cloud storage and Docker/AWS deployment.
   JPG, PNG; type, size, signature and readability checks; batch upload.
 * **OpenCV preprocessing** — resize, grayscale, denoise, deskew
   (projection profile), adaptive threshold; every step viewable in the UI.
-* **Dynamic OCR routing** — PDF text layer → Tesseract → EasyOCR, with
-  word bounding boxes and confidences; multilingual (English, Hindi,
+* **Dynamic OCR routing** — PDF text layer → RapidOCR (English, ONNX,
+  ~5× faster than EasyOCR) → Tesseract → EasyOCR, with word bounding
+  boxes and confidences. **Second opinion:** low-confidence lines are
+  re-read (enlarged crop + second engine) and the readings vote;
+  multilingual (English, Hindi,
   Tamil, Telugu, Kannada, Marathi, Bengali, French, German, Spanish).
 * **Document classification** — TF-IDF + Logistic Regression trained
   with OCR-noise augmentation (keyword fallback).
@@ -33,6 +36,13 @@ database, cloud storage and Docker/AWS deployment.
 * **OCR error repair** — position-aware fixes for PAN/GSTIN (O↔0,
   B↔8, Z↔2), damaged e-mails, "/" read as "I", stray letters in amounts,
   missing table quantities inferred from price × qty = amount.
+* **Speed** — models pre-loaded at start-up, denoising only when the
+  image is actually noisy, coarse-to-fine deskew, a result cache for
+  re-uploaded files (same SHA-256 → instant), per-stage timings shown in
+  the UI and returned by the API (`timings_ms`).
+* **Amount reconciliation** — when OCR misses or garbles an invoice
+  total / tax, it is recomputed from line items and a standard GST rate
+  and marked "inferred" for review.
 * **Business-rule validation** — required fields, date sanity, totals
   (subtotal + tax = total, line items = subtotal), PAN / GSTIN /
   passport formats, **Aadhaar Verhoeff checksum**, e-mail / phone.
@@ -76,7 +86,7 @@ database, cloud storage and Docker/AWS deployment.
    │ idp/pipeline.py                                                │
    │  1 ingestion.py      validate + load pages (PyMuPDF / Pillow)  │
    │  2 preprocessing.py  resize, gray, denoise, deskew, threshold  │
-   │  3 ocr/router.py     pdf-text │ Tesseract │ EasyOCR            │
+   │  3 ocr/router.py     pdf-text │ RapidOCR │ Tesseract │ EasyOCR │
    │  4 cleaning.py       normalise text                            │
    │  5 classifier.py     document type                             │
    │  6 extraction/       rules + fine-tuned MiniLM + spaCy         │
@@ -124,7 +134,7 @@ IntelliDoc_IDP/
 
 Requirements: **Python 3.10 – 3.13**, Git. Optional: Tesseract
 (`apt install tesseract-ocr` / [Windows installer](https://github.com/UB-Mannheim/tesseract/wiki)) —
-without it EasyOCR is used.
+without it RapidOCR (English) and EasyOCR (other languages) are used.
 
 ```bash
 git clone https://github.com/<your-user>/intellidoc-idp.git
@@ -191,15 +201,16 @@ full tables in [reports/evaluation.md](reports/evaluation.md):
 | Metric | Result |
 |---|---|
 | Document-type classification accuracy | **100 %** |
-| Field extraction accuracy (all fields) | **98.2 %** |
-| OCR text similarity vs. ground truth | **99.8 %** |
-| Field accuracy — digital PDF / clean scan / noisy scan | 100 % / 98.4 % / 96.1 % |
+| Field extraction accuracy (all fields) | **99.7 %** (v1: 98.2 %) |
+| OCR text similarity vs. ground truth | **99.99 %** |
+| Field accuracy — digital PDF / clean PNG / noisy scan JPG | 100 % / 100 % / 99.2 % |
 | Fine-tuned NER (MiniLM) entity F1, noisy hold-out | **96.7 %** ([reports/ner_metrics.json](reports/ner_metrics.json)) |
 | Classifier accuracy on OCR-noisy hold-out | 100 % ([reports/classifier_metrics.json](reports/classifier_metrics.json)) |
-| Time per page (CPU, EasyOCR) / digital PDF | ~15–20 s / 0.2 s |
+| Mean time per document (CPU, all formats) | **4.1 s** (v1 with EasyOCR: 18.2 s) |
+| Time per image page (RapidOCR) / digital PDF / repeat upload | ~4–6 s / 0.4 s / <0.05 s |
 
-The remaining misses are single-character OCR errors on noisy scans
-(e.g. one GSTIN character); the validator flags such fields
+The single remaining miss is one insurance-claim field on a noisy scan;
+the validator flags such fields
 (format / checksum / totals) so a reviewer can correct them in the UI.
 
 > Numbers are on synthetic documents with exact ground truth; real-world
