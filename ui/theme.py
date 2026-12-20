@@ -147,6 +147,7 @@ code{font-family:var(--font-m) !important;}
 [data-testid="stFileUploaderDropzoneInstructions"] span{
   font-family:var(--font-d);letter-spacing:.1em;font-size:.72rem;}
 [data-testid="stFileUploaderDropzone"] button{min-height:2.4rem;}
+[data-testid="stSlider"] [style*="translate(-50%"]>div:last-child,
 [data-testid="stSlider"] [role="slider"]{background:var(--acc) !important;
   box-shadow:0 0 12px rgba(var(--acc-rgb),.8);}
 [data-testid="stCheckbox"] label span,[data-testid="stToggle"] label span{
@@ -350,6 +351,45 @@ table.holo{width:100%;border-collapse:separate;border-spacing:0 6px;
 @keyframes sweep{0%{transform:translateX(-120%)}
   100%{transform:translateX(320%)}}
 
+/* ---------- field cards ---------- */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+  gap:.75rem;}
+.fcard{position:relative;display:flex;flex-direction:column;gap:.55rem;
+  min-width:0;padding:.85rem .95rem .8rem;background:rgba(255,255,255,.03);
+  border:1px solid rgba(var(--acc-rgb),.16);border-left:3px solid var(--sc);
+  transition:background .2s,border-color .2s;}
+.fcard:hover{background:rgba(var(--acc-rgb),.07);
+  border-color:rgba(var(--acc-rgb),.4);border-left-color:var(--sc);}
+.fcard.wide{grid-column:1 / -1;}
+.fc-top{display:flex;justify-content:space-between;align-items:flex-start;
+  gap:.6rem;}
+.fc-label{font-family:var(--font-m);font-size:.62rem;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink);line-height:1.45;
+  padding-top:.25rem;word-break:normal;overflow-wrap:normal;}
+.fc-value{font-family:var(--font-b);font-weight:600;font-size:1rem;
+  color:#fff;line-height:1.4;overflow-wrap:anywhere;}
+.fc-value .dim{color:var(--ink);font-weight:400;font-size:.88rem;}
+.fc-value ul{margin:0;padding-left:1.05rem;display:grid;gap:.15rem;}
+.fc-value li{font-size:.9rem;font-weight:500;color:#e6edf3;}
+.fcard.wide .fc-value ul{grid-template-columns:repeat(auto-fill,
+  minmax(220px,1fr));column-gap:1.4rem;}
+.fc-foot{display:flex;align-items:center;gap:.7rem;margin-top:auto;}
+.fc-foot .bar{flex:1;min-width:0;}
+.fc-meta{font-family:var(--font-m);font-size:.62rem;color:var(--ink);
+  white-space:nowrap;}
+.holo td{word-break:normal;overflow-wrap:break-word;}
+.holo .strong{word-break:normal;overflow-wrap:normal;}
+
+/* ---------- page transition layer ---------- */
+.pgx{position:fixed;inset:0;z-index:9990;pointer-events:none;}
+[data-testid="stElementContainer"]:has(.pgx),
+[data-testid="stElementContainer"]:has(.fx){position:absolute !important;
+  width:0 !important;height:0 !important;margin:0 !important;}
+@media (prefers-reduced-motion:reduce){
+  .pgx{display:none !important;}
+  %CONTENT%{animation:none !important;}
+}
+
 /* ---------- responsive ---------- */
 @media (max-width:900px){
   .tiles.n6{grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -385,6 +425,10 @@ table.holo{width:100%;border-collapse:separate;border-spacing:0 6px;
   .tip:hover .tip-body,.tip:focus .tip-body,.tip:focus-within .tip-body,
   .tip:active .tip-body{display:block;}
   .sec-title{font-size:.74rem;white-space:normal;}
+  .fgrid{grid-template-columns:1fr;}
+  .fcard.wide .fc-value ul{grid-template-columns:1fr;}
+  .fc-top{flex-wrap:wrap;}
+  .fcard .tip{flex-basis:100%;}
   .hdr-sub{font-size:.9rem;}
 }
 """
@@ -444,6 +488,102 @@ PAGE_CSS = {
 }
 
 
+# ---------------------------------------------------- page transitions ---
+# Every page enters differently: an overlay (.pgx) plays once when the page
+# mounts and the content block animates in. Reruns on the same page do not
+# replay them (same element, same animation name).
+TRANSITIONS: dict[str, tuple[str, str]] = {
+    # CRT power-on: a white line expands into the screen, then fades
+    "home": ("""
+.pgx-home{background:#000;animation:pgxFade 1.15s cubic-bezier(.7,0,.3,1)
+  forwards;}
+.pgx-home::before{content:"";position:absolute;left:50%;top:50%;width:0;
+  height:2px;background:#fff;transform:translate(-50%,-50%);
+  box-shadow:0 0 26px 6px rgba(255,255,255,.65);
+  animation:crtLine 1.15s ease forwards;}
+@keyframes crtLine{0%{width:0;height:2px;opacity:1}
+  35%{width:100vw;height:2px;opacity:1}
+  65%{width:100vw;height:100vh;opacity:.12}100%{width:100vw;height:100vh;
+  opacity:0}}
+@keyframes pgxFade{0%,38%{opacity:1}100%{opacity:0}}
+%CONTENT%{animation:homeIn 1.3s ease backwards;}
+@keyframes homeIn{0%,45%{opacity:0}100%{opacity:1}}
+""", '<div class="pgx pgx-home"></div>'),
+    # Scanner sweep: a beam travels down and reveals the page
+    "scan": ("""
+.pgx-scan{background:repeating-linear-gradient(0deg,rgba(0,229,255,.10) 0 1px,
+  transparent 1px 4px),linear-gradient(180deg,#003049,#000a12);
+  animation:scanReveal 1s cubic-bezier(.65,0,.35,1) forwards;}
+.pgx-beam{position:fixed;left:0;right:0;top:0;height:3px;z-index:9991;
+  pointer-events:none;background:linear-gradient(90deg,transparent,#00e5ff,
+  #fff,#00e5ff,transparent);box-shadow:0 0 32px 8px rgba(0,229,255,.55);
+  animation:beamDown 1s cubic-bezier(.65,0,.35,1) forwards;}
+@keyframes scanReveal{from{clip-path:inset(0 0 0 0)}
+  to{clip-path:inset(100% 0 0 0)}}
+@keyframes beamDown{0%{top:0;opacity:1}90%{opacity:1}
+  100%{top:100%;opacity:0}}
+%CONTENT%{animation:scanIn .9s .2s
+  cubic-bezier(.2,.8,.2,1) backwards;}
+@keyframes scanIn{from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:none}}
+""", '<div class="pgx pgx-scan"></div><div class="pgx-beam"></div>'),
+    # Hologram materialise: violet hex field dissolves, content de-blurs
+    "vault": ("""
+.pgx-vault{background:radial-gradient(circle at 50% 45%,
+  rgba(199,125,255,.45),rgba(12,0,24,.96) 62%),%HEX%;background-size:auto,
+  56px 96px;animation:holoOut 1.05s ease forwards;}
+@keyframes holoOut{0%{opacity:1;transform:scale(1);filter:none}
+  55%{opacity:.75}100%{opacity:0;transform:scale(1.18);filter:blur(10px)}}
+%CONTENT%{animation:vaultIn 1.1s ease backwards;}
+@keyframes vaultIn{0%{opacity:0;filter:blur(16px) hue-rotate(70deg);
+  transform:scale(.96)}60%{opacity:1}100%{opacity:1;filter:none;
+  transform:none}}
+""", '<div class="pgx pgx-vault"></div>'),
+    # Bar curtain: amber bars drop away like a chart, dashboard tilts up
+    "insights": ("""
+.pgx-ins{display:flex;}
+.pgx-ins i{flex:1;background:linear-gradient(180deg,rgba(255,176,32,.95),
+  #6b3300 55%,#1a0b00);
+  border-right:1px solid rgba(255,176,32,.35);transform-origin:bottom;
+  animation:barDrop .75s cubic-bezier(.7,0,.3,1) forwards;}
+.pgx-ins i:nth-child(2){animation-delay:.05s}
+.pgx-ins i:nth-child(3){animation-delay:.1s}
+.pgx-ins i:nth-child(4){animation-delay:.15s}
+.pgx-ins i:nth-child(5){animation-delay:.2s}
+.pgx-ins i:nth-child(6){animation-delay:.25s}
+.pgx-ins i:nth-child(7){animation-delay:.3s}
+.pgx-ins i:nth-child(8){animation-delay:.35s}
+@keyframes barDrop{to{transform:scaleY(0)}}
+%CONTENT%{animation:insIn 1s .35s
+  cubic-bezier(.2,.8,.2,1) backwards;}
+@keyframes insIn{from{opacity:0;transform:perspective(1200px) rotateX(10deg)
+  translateY(36px)}to{opacity:1;transform:none}}
+""", '<div class="pgx pgx-ins">' + "<i></i>" * 8 + "</div>"),
+    # Terminal boot: lines type in, a diagonal wipe, a glitch jolt
+    "codex": ("""
+.pgx-codex{background:#000a06;padding:20vh 9vw;font-family:var(--font-m);
+  font-size:.8rem;letter-spacing:.14em;color:#00ff9c;
+  animation:codexWipe 1.25s cubic-bezier(.7,0,.3,1) forwards;}
+.pgx-codex p{margin:0 0 .5rem;opacity:0;animation:typeIn .01s forwards;}
+.pgx-codex p:nth-child(1){animation-delay:.05s}
+.pgx-codex p:nth-child(2){animation-delay:.2s}
+.pgx-codex p:nth-child(3){animation-delay:.35s}
+.pgx-codex p:nth-child(4){animation-delay:.5s}
+@keyframes typeIn{to{opacity:1}}
+@keyframes codexWipe{0%,58%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+  100%{clip-path:polygon(118% 0,118% 0,100% 100%,100% 100%)}}
+%CONTENT%{animation:codexIn 1.4s ease backwards;}
+@keyframes codexIn{0%,52%{opacity:0;transform:none}
+  58%{opacity:1;transform:translateX(-10px) skewX(5deg)}
+  64%{transform:translateX(7px) skewX(-3deg)}70%{transform:translateX(-3px)}
+  76%,100%{opacity:1;transform:none}}
+""", '<div class="pgx pgx-codex"><p>&gt; BOOT CODEX.SYS</p>'
+     '<p>&gt; LOADING PIPELINE MAP ......... OK</p>'
+     '<p>&gt; MOUNTING KNOWLEDGE BASE ...... OK</p>'
+     '<p>&gt; ACCESS GRANTED_</p></div>'),
+}
+
+
 def _art_layers(page: str, p: Palette) -> str:
     """Background-image layers for the fixed art overlay of a page."""
     c = _rgba(p, 0.30)
@@ -480,6 +620,12 @@ PAGE_URLS = {"home": "", "scan": "scan", "vault": "vault",
              "insights": "insights", "codex": "codex"}
 
 
+# Top-level content blocks of a page, minus the overlay and backdrop
+# layers (animating their parent would hide or displace those layers).
+CONTENT = ('[data-testid="stMainBlockContainer"]>'
+           '[data-testid="stVerticalBlock"]>:not(:has(.pgx)):not(:has(.fx))')
+
+
 def page_css(page: str) -> str:
     """Complete CSS for a page."""
     p = PALETTES[page]
@@ -491,10 +637,14 @@ def page_css(page: str) -> str:
                          ("%GRID%", art.data_uri(art.grid(p.acc))),
                          ("%URL%", PAGE_URLS[page] or "__none__")):
         css = css.replace(token, value)
-    return css + PAGE_CSS[page]
+    transition = TRANSITIONS[page][0].replace(
+        "%HEX%", art.data_uri(art.hex_lattice("rgba(199,125,255,0.35)")))
+    return (css + PAGE_CSS[page] + transition).replace("%CONTENT%", CONTENT)
 
 
 def apply_theme(page: str) -> Palette:
-    """Inject the page CSS; returns the palette for charts."""
+    """Inject the page CSS and its entrance transition; returns the palette.
+    """
     st.html(f"<style>{page_css(page)}</style>")
+    st.html(TRANSITIONS[page][1])
     return PALETTES[page]

@@ -22,11 +22,11 @@ from ui.core import (
     clear_results,
     document_review_lines,
     field_labels,
-    field_review_lines,
     format_value,
     process_files,
     start_warm_up,
 )
+from ui.fields import field_cards
 from ui.theme import apply_theme
 
 P = apply_theme("scan")
@@ -201,29 +201,12 @@ def batch_report(results: list[dict]) -> None:
 
 
 def fields_table(data: dict, threshold: float) -> list[dict]:
-    """Extracted fields with explanatory status chips; returns raw rows."""
+    """Field cards with explanatory status chips; returns raw rows."""
+    field_cards(data["fields"], data["doc_type"], threshold)
     labels = field_labels(data["doc_type"])
-    rows, raw = [], []
-    for f in data["fields"]:
-        label = labels.get(f["name"], f["name"])
-        title, lines = field_review_lines(f, label, threshold)
-        status = (ui.tip_chip(f["status"], title, lines)
-                  if f["status"] != "ok" else ui.chip("ok"))
-        rows.append({"field": f'<span class="strong">{ui.esc(label)}</span>',
-                     "value": ui.esc(format_value(f["value"])) or
-                     '<span class="dim">—</span>',
-                     "conf": ui.bar(f["confidence"]),
-                     "method": f'<span class="dim nw">'
-                               f'{ui.esc(f["method"])}</span>',
-                     "status": status})
-        raw.append({"Field": label, "key": f["name"],
-                    "Value": format_value(f["value"]),
-                    "Status": f["status"]})
-    ui.holo_table([("field", "Field"), ("value", "Value"),
-                   ("conf", "Confidence"), ("method", "Method"),
-                   ("status", "Status")], rows,
-                  hint="Hover or tap a status chip marked ? for details.")
-    return raw
+    return [{"Field": labels.get(f["name"], f["name"]), "key": f["name"],
+             "Value": format_value(f["value"]), "Status": f["status"]}
+            for f in data["fields"]]
 
 
 def review_editor(data: dict, raw: list[dict], index: int) -> None:

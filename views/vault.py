@@ -12,7 +12,8 @@ from idp.config import settings
 from idp.database import DocumentRepository
 from idp.extraction.fields import DOC_TYPE_LABELS
 from ui import components as ui
-from ui.core import field_labels, field_review_lines, format_value
+from ui.core import field_labels, format_value
+from ui.fields import field_cards
 from ui.theme import apply_theme
 
 P = apply_theme("vault")
@@ -135,25 +136,13 @@ with st.container(key="panel_inspect"):
         ])
         ui.signals([(i["severity"], i["field"], i["message"])
                     for i in record.get("issues", [])])
-        fields, editable = [], []
-        for f in record["fields"]:
-            label = labels.get(f["name"], f["name"])
-            title, lines = field_review_lines(f, label,
-                                              settings.review_threshold)
-            fields.append({
-                "field": f'<span class="strong">{ui.esc(label)}</span>',
-                "value": ui.esc(format_value(f["value"])) or
-                '<span class="dim">—</span>',
-                "conf": ui.bar(f["confidence"]),
-                "status": ui.tip_chip(f["status"], title, lines)
-                if f["status"] != "ok" else ui.chip("ok"),
-            })
-            if f["status"] in {"review", "missing", "invalid"} and \
-                    f["name"] != "line_items":
-                editable.append({"Field": label, "key": f["name"],
-                                 "Value": format_value(f["value"])})
-        ui.holo_table([("field", "Field"), ("value", "Value"),
-                       ("conf", "Confidence"), ("status", "Status")], fields)
+        field_cards(record["fields"], record["doc_type"],
+                    settings.review_threshold)
+        editable = [{"Field": labels.get(f["name"], f["name"]),
+                     "key": f["name"], "Value": format_value(f["value"])}
+                    for f in record["fields"]
+                    if f["status"] in {"review", "missing", "invalid"}
+                    and f["name"] != "line_items"]
         c1, c2 = st.columns(2)
         with c1:
             if editable:

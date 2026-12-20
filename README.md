@@ -181,6 +181,9 @@ A cyber-HUD interface with five pages, each in its own colour world:
   models are still loading), a pop-up and a banner explain why.
 * **Mobile ready** — tables turn into cards, tiles and charts stack with
   even spacing, the nav bar collapses to icons.
+* **Page transitions** — each page has its own entrance effect (CRT
+  power-on, scanner sweep, hologram, bar curtain, terminal boot).
+* Extracted fields are shown as status-coloured cards.
 * Fonts are bundled (`static/fonts/`), so the look works offline too.
 
 **REST API**

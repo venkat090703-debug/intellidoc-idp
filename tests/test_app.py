@@ -119,3 +119,26 @@ def test_slow_scan_shows_delay_popup():
     assert not test.exception
     assert any("taking longer than usual" in t.value for t in test.toast)
     assert test.markdown[-1].value == "done"
+
+
+def test_every_page_has_its_own_transition():
+    from ui.theme import TRANSITIONS
+
+    assert set(TRANSITIONS) == set(PALETTES)
+    names = set()
+    for page, (css, markup) in TRANSITIONS.items():
+        assert "pgx" in markup
+        entry = css.split("%CONTENT%{animation:")[1].split()[0]
+        names.add(entry)
+        assert entry in page_css(page)
+    assert len(names) == len(TRANSITIONS)  # no two pages animate alike
+
+
+def test_field_cards_give_long_values_full_width():
+    from ui.fields import _value_html
+
+    html, wide = _value_html(["M.Com Banking and Insurance Management",
+                              "B.Com Bank Management"])
+    assert wide and html.count("<li>") == 2
+    assert _value_html("Excel")[1] is False
+    assert "Not found" in _value_html(None)[0]
