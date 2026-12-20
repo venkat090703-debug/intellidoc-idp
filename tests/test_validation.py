@@ -100,3 +100,39 @@ def test_consistent_invoice_is_left_alone():
     issues = validate("invoice", fields)
     assert all(f.method == "rule" and f.status == "ok" for f in fields)
     assert not issues
+
+
+def _bill(bill_date, due_date):
+    return [_field("provider", "Metro Power Distribution Ltd"),
+            _field("account_number", "1234567890"),
+            _field("bill_date", bill_date), _field("due_date", due_date),
+            _field("customer_name", "Ravi Kumar"),
+            _field("service_address", "12, Main Road, Chennai - 600020"),
+            _field("amount_due", 845.5)]
+
+
+def test_recent_utility_bill_is_clean():
+    issues = validate("utility_bill", _bill("2026-11-20", "2026-12-05"),
+                      today=date(2026, 12, 20))
+    assert issues == []
+
+
+def test_old_utility_bill_gets_address_proof_note():
+    issues = validate("utility_bill", _bill("2026-05-01", "2026-05-16"),
+                      today=date(2026, 12, 20))
+    notes = [i for i in issues if i.field == "bill_date"]
+    assert notes and notes[0].severity == "info"
+    assert "address proof" in notes[0].message
+
+
+def test_utility_bill_due_before_bill_date_warns():
+    issues = validate("utility_bill", _bill("2026-12-10", "2026-12-01"),
+                      today=date(2026, 12, 20))
+    assert any(i.field == "due_date" and i.severity == "warning"
+               for i in issues)
+
+
+def test_utility_bill_from_the_future_is_invalid():
+    fields = _bill("2027-03-01", "2027-03-15")
+    validate("utility_bill", fields, today=date(2026, 12, 20))
+    assert fields[2].status == "invalid"

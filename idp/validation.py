@@ -175,7 +175,7 @@ def validate(doc_type: str, fields: list[ExtractedField],
                 _flag(field, "invalid", "Not a valid date.", issues, "error")
             elif parsed.year < 1900 or (parsed > today and field.name in
                                         {"date_of_birth", "visit_date",
-                                         "report_date"}):
+                                         "report_date", "bill_date"}):
                 _flag(field, "invalid", f"Implausible date {parsed}.",
                       issues, "error")
         elif spec.kind == "amount":
@@ -249,10 +249,42 @@ def _cross_field_checks(doc_type: str, by_name: dict[str, ExtractedField],
             elif age < 18 and doc_type == "id_card":
                 issues.append(ValidationIssue("date_of_birth", "info",
                                               "Holder is a minor."))
+    if doc_type == "utility_bill":
+        issues.extend(_utility_bill_checks(value, today))
     if doc_type == "insurance_claim":
         adm = _as_date(value("admission_date"))
         dis = _as_date(value("discharge_date"))
         if adm and dis and dis < adm:
             issues.append(ValidationIssue("discharge_date", "error",
                                           "Discharge is before admission."))
+    return issues
+
+
+# KYC rules commonly accept a utility bill as proof of address only if
+# it is recent (most banks ask for one issued in the last 2-3 months).
+ADDRESS_PROOF_MAX_DAYS = 90
+
+
+def _utility_bill_checks(value, today: date) -> list[ValidationIssue]:
+    """Due date order and address-proof freshness of a utility bill.
+
+    Args:
+        value: Callable returning a field's value by name.
+        today: Reference date.
+
+    Returns:
+        Issues found (possibly empty).
+    """
+    issues: list[ValidationIssue] = []
+    billed, due = _as_date(value("bill_date")), _as_date(value("due_date"))
+    if billed and due and due < billed:
+        issues.append(ValidationIssue("due_date", "warning",
+                                      "Due date is before bill date."))
+    if billed and 0 <= (today - billed).days and \
+            (today - billed).days > ADDRESS_PROOF_MAX_DAYS:
+        issues.append(ValidationIssue(
+            "bill_date", "info",
+            f"Bill is {(today - billed).days} days old; KYC usually needs "
+            f"an address proof issued in the last "
+            f"{ADDRESS_PROOF_MAX_DAYS} days."))
     return issues

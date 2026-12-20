@@ -51,7 +51,7 @@ CODEX_CSS = """
 .flow .node:nth-child(5)::after,.flow .node:nth-child(6)::after,
 .flow .node:nth-child(7)::after{right:auto;left:calc(-1 * var(--gap));
   background:linear-gradient(270deg,var(--acc),transparent);}
-.classes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+.classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:var(--gap);}
 .cls{padding:.9rem;border:1px solid rgba(0,255,156,.28);
   background:rgba(0,18,12,.7);display:flex;flex-direction:column;gap:.35rem;}
@@ -124,8 +124,9 @@ with left, st.container(key="panel_brief"):
     ui.render(
         "<div class='brief'><p><b>IntelliDoc</b> is an intelligent document "
         "processing system. It reads scanned or digital documents — "
-        "invoices, ID cards, resumes, insurance claims, medical records, "
-        "shipping papers, application forms and reports — and turns them "
+        "invoices, ID cards, utility bills, resumes, insurance claims, "
+        "medical records, shipping papers, application forms and reports "
+        "— and turns them "
         "into <b>clean, validated, structured data</b>.</p><p>It combines "
         "<b>computer vision</b> (image clean-up), <b>OCR</b> (reading text), "
         "<b>machine learning</b> (document classification), <b>deep "
@@ -140,9 +141,10 @@ with right, st.container(key="panel_glance"):
     summary = (json.loads(report.read_text(encoding="utf-8"))
                .get("summary", {}) if report.exists() else {})
     ui.tiles([
-        ("Document classes", "8", "auto-detected"),
+        ("Document classes", str(len(DOC_TYPE_LABELS) - 1),
+         "auto-detected"),
         ("Field accuracy", f"{summary.get('overall_field_accuracy', 0):.1%}",
-         "48-document benchmark"),
+         f"{summary.get('documents', 0)}-document benchmark"),
         ("Classification", f"{summary.get('classification_accuracy', 0):.0%}",
          "document type"),
         ("Speed", f"{summary.get('mean_seconds_per_document', 0):.1f}"

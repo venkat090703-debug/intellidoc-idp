@@ -42,6 +42,9 @@ _COMPANY = re.compile(
     r"\b(pvt|private|ltd|limited|llp|inc|corp(oration)?|co\.|company|"
     r"enterprises|solutions|traders|industries|technologies|services|"
     r"group)\b", re.I)
+_UTILITY = re.compile(
+    r"\b(power|electric\w*|energy|water|gas|board|corporation|"
+    r"discom|telecom|broadband|fibernet|networks?)\b", re.I)
 _GENDERS = {"m": "Male", "male": "Male", "f": "Female", "female": "Female",
             "o": "Other", "other": "Other", "transgender": "Other"}
 
@@ -56,6 +59,16 @@ class FieldExtractor:
 
     def __init__(self, doc_type: str, text: str, entities: list[dict],
                  ocr_confidence: OcrConfidenceFn | None = None) -> None:
+        """Prepare one document for extraction.
+
+        Args:
+            doc_type: Document type key (see ``FIELD_SPECS``).
+            text: Cleaned document text.
+            entities: NER entities (``text``, ``label``, ``start``, ``end``,
+                ``score``, ``source``).
+            ocr_confidence: Maps raw text to the OCR confidence of the line it
+                came from; defaults to 1.0 for everything.
+        """
         self.doc_type = doc_type
         self.text = text
         self.lines = [ln for ln in text.splitlines() if ln.strip()]
@@ -233,6 +246,57 @@ class FieldExtractor:
             if _COMPANY.search(candidate) and ":" not in candidate:
                 return self._make(spec, candidate, candidate, 0.75,
                                   "heuristic")
+        return None
+
+    def _field_provider(self, spec: FieldSpec) -> ExtractedField | None:
+        """Utility provider: label first; else the letterhead line."""
+        found = self._labeled(spec)
+        if found:
+            return found
+        for line in self.lines[:4]:
+            candidate = rules.cells(line)[0] if rules.cells(line) else ""
+            if ":" in candidate or re.search(r"\bbill\b", candidate, re.I):
+                continue
+            if _UTILITY.search(candidate) or _COMPANY.search(candidate):
+                return self._make(spec, candidate, candidate, 0.8,
+                                  "heuristic")
+        return None
+
+    def _field_bill_date(self, spec: FieldSpec) -> ExtractedField | None:
+        """Bill date: label first; else the first date near the top.
+
+        Scanned receipts often glue the label to other text
+        ("INVNo49019 02/09/26"), so the fallback takes the first date in
+        the header with a low confidence, which sends it to review.
+        """
+        found = self._labeled(spec)
+        if found:
+            return found
+        for line in self.lines[:12]:
+            for match in pt.DATE.finditer(line):
+                coerced = rules.coerce_value("date", match.group(0))
+                if coerced:
+                    return self._make(spec, coerced[0], match.group(0),
+                                      0.6, "heuristic")
+        return None
+
+    def _field_amount_due(self, spec: FieldSpec) -> ExtractedField | None:
+        """Amount due: label first; else the last net/total line amount.
+
+        Handles OCR-damaged labels such as "NET =R $s. 957.50" by taking
+        the decimal amount that ends the last net/total/payable line.
+        """
+        found = self._labeled(spec)
+        if found:
+            return found
+        for line in reversed(self.lines):
+            if not re.search(r"\b(net|total|payable|amount)\b", line,
+                             re.I):
+                continue
+            match = re.search(r"(\d[\d,]*\.\d{2})\s*$", line)
+            if match:
+                value = float(match.group(1).replace(",", ""))
+                return self._make(spec, value, line, 0.6, "heuristic")
         return None
 
     def _field_id_type(self, spec: FieldSpec) -> ExtractedField | None:

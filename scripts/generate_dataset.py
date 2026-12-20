@@ -16,7 +16,7 @@ Outputs (under ``data/synthetic``)::
 
 Usage::
 
-    python -m scripts.generate_dataset --train 1200 --eval 48
+    python -m scripts.generate_dataset --train 1350 --eval 54
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ SAMPLES_DIR = ROOT / "data" / "samples"
 PAGE_W, PAGE_H = 1240, 1754  # A4 at 150 dpi
 DOC_TYPES = ["invoice", "id_card", "resume", "insurance_claim",
              "medical_record", "shipping_document", "application_form",
-             "report"]
+             "report", "utility_bill"]
 
 fake = Faker("en_IN")
 
@@ -195,12 +195,14 @@ DATE_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%d %b %Y", "%B %d, %Y", "%Y-%m-%d"]
 
 
 def rand_date(start_year: int = 2023, end_year: int = 2026) -> date:
+    """Random date between Jan ``start_year`` and Dec ``end_year``."""
     start = date(start_year, 1, 1)
     days = (date(end_year, 12, 1) - start).days
     return start + timedelta(days=random.randint(0, days))
 
 
 def fmt_date(value: date) -> str:
+    """Format a date in one of the common Indian/ISO styles."""
     return value.strftime(random.choice(DATE_FORMATS))
 
 
@@ -221,11 +223,13 @@ def money(value: float) -> str:
 
 
 def short_address() -> str:
+    """A fake one-line postal address with PIN code."""
     return (f"{fake.building_number()}, {fake.street_name()}, "
             f"{fake.city()} - {fake.postcode()}")
 
 
 def company() -> str:
+    """A fake company name with a legal suffix."""
     suffix = random.choice(["Pvt Ltd", "Ltd", "Enterprises", "Solutions",
                             "Traders", "Industries", "Technologies LLP"])
     middle = random.choice(["Global", "Prime", "Sun", "Metro", "Apex",
@@ -234,10 +238,12 @@ def company() -> str:
 
 
 def person() -> str:
+    """A fake Indian person name (first + last)."""
     return f"{fake.first_name()} {fake.last_name()}"
 
 
 def gstin() -> str:
+    """A GSTIN with the correct 15-character structure."""
     letters = "".join(random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ", k=5))
     return (f"{random.randint(1, 37):02d}{letters}{random.randint(1000, 9999)}"
             f"{random.choice('ABCDEFGHJK')}{random.randint(1, 9)}Z"
@@ -245,6 +251,7 @@ def gstin() -> str:
 
 
 def pan() -> str:
+    """A PAN with the correct ``AAAAA9999A`` structure."""
     letters = "".join(random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ", k=3))
     return (f"{letters}P{random.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ')}"
             f"{random.randint(1000, 9999)}"
@@ -252,6 +259,7 @@ def pan() -> str:
 
 
 def aadhaar() -> str:
+    """A 12-digit Aadhaar number with a valid Verhoeff digit."""
     body = str(random.randint(2, 9)) + "".join(
         random.choices("0123456789", k=10))
     digits = body + verhoeff_check_digit(body)
@@ -259,11 +267,13 @@ def aadhaar() -> str:
 
 
 def passport() -> str:
+    """An Indian passport number (letter + 7 digits)."""
     return random.choice("ABCDEFGHJKLMNPRSTUVW") + str(
         random.randint(1, 9)) + f"{random.randint(0, 999999):06d}"
 
 
 def phone() -> str:
+    """An Indian mobile number in one of several layouts."""
     number = f"{random.randint(6, 9)}{random.randint(0, 999999999):09d}"
     return random.choice([f"+91 {number[:5]} {number[5:]}",
                           f"{number[:5]} {number[5:]}", f"+91-{number}"])
@@ -271,6 +281,7 @@ def phone() -> str:
 
 # ------------------------------------------------------- templates -------
 def make_invoice() -> SyntheticDoc:
+    """An invoice with GSTIN, line items, tax and totals."""
     doc = SyntheticDoc("invoice")
     vendor, customer = company(), company()
     inv_no = random.choice(["INV", "TI", "BILL"]) + \
@@ -331,6 +342,7 @@ def make_invoice() -> SyntheticDoc:
 
 
 def make_id_card() -> SyntheticDoc:
+    """A SPECIMEN ID card (Aadhaar, PAN or passport style)."""
     doc = SyntheticDoc("id_card", width=1000, height=640)
     id_type = random.choice(["PAN", "Aadhaar", "Passport"])
     name, father = person(), person()
@@ -373,6 +385,7 @@ DEGREE_POOL = ["B.Tech in Computer Science", "B.E. in Electronics",
 
 
 def make_resume() -> SyntheticDoc:
+    """A one-page resume with contact, skills, jobs and degree."""
     doc = SyntheticDoc("resume")
     name = person()
     email = (f"{name.split()[0].lower()}.{name.split()[1].lower()}"
@@ -431,6 +444,7 @@ DIAGNOSES = ["Acute Appendicitis", "Dengue Fever", "Type 2 Diabetes Mellitus",
 
 
 def hospital() -> str:
+    """A fake hospital name."""
     kind = random.choice(["Multispeciality", "Memorial", "City", "Care",
                           "General"])
     return (f"{fake.last_name()} {kind} "
@@ -438,6 +452,7 @@ def hospital() -> str:
 
 
 def make_insurance_claim() -> SyntheticDoc:
+    """A health-insurance claim form."""
     doc = SyntheticDoc("insurance_claim")
     insurer = f"{fake.last_name()} General Insurance Co. Ltd"
     claim_no = f"CLM{random.randint(10**8, 10**9 - 1)}"
@@ -472,6 +487,7 @@ def make_insurance_claim() -> SyntheticDoc:
 
 
 def make_medical_record() -> SyntheticDoc:
+    """A prescription / lab report with medicines and results."""
     doc = SyntheticDoc("medical_record")
     hosp, name, doctor = hospital(), person(), "Dr. " + person()
     uhid = f"UHID{random.randint(10**6, 10**7 - 1)}"
@@ -520,6 +536,7 @@ PORTS = ["Chennai", "Nhava Sheva", "Mundra", "Kolkata", "Visakhapatnam",
 
 
 def make_shipping_document() -> SyntheticDoc:
+    """A bill of lading or delivery note."""
     doc = SyntheticDoc("shipping_document")
     kind = random.choice(["BILL OF LADING", "DELIVERY NOTE"])
     label = "B/L No" if kind == "BILL OF LADING" else "Delivery Note No"
@@ -563,6 +580,7 @@ SERVICES = ["Income Certificate", "Caste Certificate", "Birth Certificate",
 
 
 def make_application_form() -> SyntheticDoc:
+    """A government service application form."""
     doc = SyntheticDoc("application_form")
     service = random.choice(SERVICES)
     app_no = (f"APP/{random.randint(2023, 2026)}/"
@@ -597,6 +615,7 @@ def make_application_form() -> SyntheticDoc:
 
 
 def make_report() -> SyntheticDoc:
+    """A short business report with key figures."""
     doc = SyntheticDoc("report")
     topic = random.choice(["Quarterly Sales Performance Report",
                            "Annual Operations Review Report",
@@ -629,12 +648,111 @@ def make_report() -> SyntheticDoc:
     return doc
 
 
+UTILITIES = [("ELECTRICITY BILL", "Power Distribution Ltd", "kWh"),
+             ("WATER BILL", "Water Supply Board", "KL"),
+             ("PIPED GAS BILL", "City Gas Ltd", "SCM"),
+             ("BROADBAND BILL", "Fibernet Pvt Ltd", "GB")]
+
+
+def make_utility_bill() -> SyntheticDoc:
+    """A utility bill (electricity / water / gas / broadband).
+
+    Used as proof of address in KYC checks. Provider names are made up
+    from a Faker city plus a generic suffix.
+    """
+    if random.random() < 0.3:
+        return make_lpg_cash_memo()
+    doc = SyntheticDoc("utility_bill")
+    title, suffix, unit = random.choice(UTILITIES)
+    provider = f"{fake.city()} {suffix}"
+    account = str(random.randint(10**9, 10**10 - 1))
+    bill_no = f"BL{random.randint(10**6, 10**7 - 1)}"
+    bill_date = rand_date()
+    period_end = bill_date - timedelta(days=random.randint(1, 5))
+    period_start = period_end - timedelta(days=random.choice([29, 30, 59]))
+    period = (f"{period_start.strftime('%d/%m/%Y')} to "
+              f"{period_end.strftime('%d/%m/%Y')}")
+    due = bill_date + timedelta(days=random.choice([10, 15, 21]))
+    name = person()
+    address = short_address()
+    units = random.randint(40, 900)
+    charges = round(units * random.uniform(2.5, 9.0), 2)
+    arrears = round(random.choice([0, 0, random.uniform(50, 800)]), 2)
+    due_amount = round(charges + arrears, 2)
+    doc.add((provider, "ORG"), size=34, bold=True, space=10)
+    doc.add(title, size=30, bold=True, space=24)
+    doc.row([(90, ["Consumer No: ", (account, "ID")]),
+             (720, ["Bill No: ", (bill_no, "ID")])])
+    doc.row([(90, ["Bill Date: ", (fmt_date(bill_date), "DATE")]),
+             (720, ["Due Date: ", (fmt_date(due), "DATE")])], space=26)
+    doc.add("Customer Name: ", (name, "PERSON"))
+    doc.add("Service Address: ", (address, "ADDRESS"), space=26)
+    doc.add(f"Billing Period: {period}")
+    tariff = random.choice(["LT-1A Domestic", "Domestic", "Residential"])
+    doc.add(f"Tariff: {tariff}")
+    doc.add(f"Units Consumed: {units} {unit}", space=26)
+    doc.add("Current Charges: ", ("Rs. " + money(charges), "AMOUNT"))
+    doc.add("Arrears: ", ("Rs. " + money(arrears), "AMOUNT"))
+    doc.add("Total Amount Due: ", ("Rs. " + money(due_amount), "AMOUNT"),
+            bold=True, space=26)
+    doc.add("Please pay before the due date to avoid disconnection.")
+    doc.fields = {"provider": provider, "account_number": account,
+                  "bill_number": bill_no, "bill_date": bill_date.isoformat(),
+                  "due_date": due.isoformat(), "customer_name": name,
+                  "service_address": address, "billing_period": period,
+                  "units_consumed": f"{units} {unit}",
+                  "amount_due": due_amount}
+    return doc
+
+
+def make_lpg_cash_memo() -> SyntheticDoc:
+    """An LPG cylinder refill cash memo, a common Indian address proof.
+
+    Unlike metered bills it has GST lines (like an invoice) but no due
+    date or billing period. The agency name is made up from a Faker name.
+    """
+    doc = SyntheticDoc("utility_bill")
+    provider = f"{fake.last_name().upper()} GAS AGENCY"
+    consumer = str(random.randint(10**6, 10**7 - 1))
+    memo = str(random.randint(10**4, 10**6 - 1))
+    bill_date = rand_date()
+    name = person().upper()
+    address = short_address()
+    base = round(random.uniform(780, 960), 2)
+    gst = round(base * 0.025, 2)
+    total = round(base + 2 * gst, 2)
+    doc.add(f"Distributor Code: CC{random.randint(10**5, 10**6 - 1)}  "
+            "For 24 hours refill booking dial 1800 000 0000", size=20)
+    doc.add((provider, "ORG"), size=32, bold=True, space=10)
+    doc.add("LPG CASH MEMO / TAX INVOICE", size=26, bold=True, space=20)
+    doc.row([(90, ["Cash Memo No: ", (memo, "ID")]),
+             (720, ["Date: ", (fmt_date(bill_date), "DATE")])])
+    doc.add(f"GSTIN: {gstin()}", space=20)
+    doc.add("Consumer No: ", (consumer, "ID"))
+    doc.add("Details of Receiver:")
+    doc.add((name, "PERSON"))
+    doc.add("Address: ", (address, "ADDRESS"), space=20)
+    doc.add("Item: LPG 14.2 KG DOM Cylinder")
+    doc.add("Quantity: 1 Cylinder", space=16)
+    doc.add(f"Base Rate: Rs. {money(base)}")
+    doc.add(f"CGST (2.50%): Rs. {money(gst)}")
+    doc.add(f"SGST (2.50%): Rs. {money(gst)}")
+    doc.add("Net Amount: ", ("Rs. " + money(total), "AMOUNT"), bold=True,
+            space=20)
+    doc.add("Use a safety hose. In case of LPG emergency call 1906.")
+    doc.fields = {"provider": provider, "account_number": consumer,
+                  "bill_number": memo, "bill_date": bill_date.isoformat(),
+                  "customer_name": name, "service_address": address,
+                  "units_consumed": "1 Cylinder", "amount_due": total}
+    return doc
+
+
 BUILDERS = {"invoice": make_invoice, "id_card": make_id_card,
             "resume": make_resume, "insurance_claim": make_insurance_claim,
             "medical_record": make_medical_record,
             "shipping_document": make_shipping_document,
             "application_form": make_application_form,
-            "report": make_report}
+            "report": make_report, "utility_bill": make_utility_bill}
 
 
 # ------------------------------------------------- scan simulation -------
@@ -675,10 +793,11 @@ def write_rendered(doc: SyntheticDoc, folder: Path, stem: str,
 
 
 def main() -> None:
+    """Write train.jsonl, the rendered eval set and the samples."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--train", type=int, default=1200,
+    parser.add_argument("--train", type=int, default=1350,
                         help="text-only training documents")
-    parser.add_argument("--eval", type=int, default=48,
+    parser.add_argument("--eval", type=int, default=54,
                         help="rendered evaluation documents")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -719,7 +838,7 @@ def main() -> None:
     sample_formats = {"invoice": "jpg", "id_card": "png", "resume": "pdf",
                       "insurance_claim": "jpg", "medical_record": "png",
                       "shipping_document": "pdf", "application_form": "jpg",
-                      "report": "png"}
+                      "report": "png", "utility_bill": "jpg"}
     with open(SAMPLES_DIR / "labels.jsonl", "w", encoding="utf-8") as handle:
         for doc_type, fmt in sample_formats.items():
             label = write_rendered(BUILDERS[doc_type](), SAMPLES_DIR,

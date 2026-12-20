@@ -31,11 +31,15 @@ KEY_FIELDS = {
                          "date_of_birth", "gender", "address",
                          "application_date", "email"],
     "report": ["title", "organization", "report_date", "author"],
+    "utility_bill": ["provider", "account_number", "bill_number",
+                     "bill_date", "due_date", "customer_name",
+                     "service_address", "billing_period", "units_consumed",
+                     "amount_due"],
 }
 
 
 @pytest.mark.parametrize("doc_type", sorted(BUILDERS))
-@pytest.mark.parametrize("seed", [1, 2, 3])
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5, 6])
 def test_rules_recover_key_fields(doc_type, seed):
     random.seed(seed)
     Faker.seed(seed)
@@ -43,6 +47,8 @@ def test_rules_recover_key_fields(doc_type, seed):
     text, _ = doc.text_and_entities()
     found = {f.name: f.value for f in extract_fields(doc_type, text, [])}
     for name in KEY_FIELDS[doc_type]:
+        if name not in doc.fields:  # e.g. LPG memos have no due date
+            continue
         expected = doc.fields[name]
         got = found.get(name)
         if isinstance(expected, str) and name not in {"id_number"}:
@@ -171,3 +177,30 @@ def test_resume_location_never_a_phone_number():
                  "end": 22, "score": 0.9, "source": "transformer"}]
     fields = {f.name: f for f in extract_fields("resume", text, entities)}
     assert fields["location"].value is None
+
+
+def test_lpg_cash_memo_fields():
+    random.seed(0)
+    Faker.seed(0)
+    from scripts.generate_dataset import make_lpg_cash_memo
+
+    doc = make_lpg_cash_memo()
+    text, _ = doc.text_and_entities()
+    found = {f.name: f.value for f in extract_fields("utility_bill", text,
+                                                     [])}
+    for name, expected in doc.fields.items():
+        if isinstance(expected, str):
+            assert str(found[name]).lower() == expected.lower(), name
+        else:
+            assert found[name] == expected, name
+
+
+def test_noisy_receipt_falls_back_to_date_and_net_amount():
+    text = ("CITY GAS AGENCY\nORNo45485  INVNo49019 02/09/26\n"
+            "BASE RATE  911.90\nCGST (2.50Z)  22.80\n"
+            "NET  =R $s.  957.50\n")
+    found = {f.name: f for f in extract_fields("utility_bill", text, [])}
+    assert found["bill_date"].value == "2026-09-02"
+    assert found["amount_due"].value == 957.50
+    assert found["amount_due"].confidence < 0.7  # sent to review
+    assert found["provider"].value == "CITY GAS AGENCY"

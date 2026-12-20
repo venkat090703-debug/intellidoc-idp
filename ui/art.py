@@ -233,6 +233,8 @@ _ICON_BODIES = {
                        "<path d='M12 8v8M8 12h8'/>",
     "medical_record": "<rect x='4' y='4' width='16' height='17' rx='1'/>"
                       "<path d='M9 2h6v4H9zM12 10v6M9 13h6'/>",
+    "utility_bill": "<path d='M6 2h12v20H6z'/>"
+                    "<path d='M13 6l-3 5h3l-1 5 4-6h-3z'/>",
     "shipping_document": "<path d='M3 7l9-4 9 4v10l-9 4-9-4z'/>"
                          "<path d='M3 7l9 4 9-4M12 11v10'/>",
     "application_form": "<rect x='4' y='3' width='16' height='18' rx='1'/>"
