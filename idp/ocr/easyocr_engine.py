@@ -37,6 +37,11 @@ class EasyOCREngine(OCREngine):
     name = "easyocr"
 
     def __init__(self, languages: list[str] | None = None) -> None:
+        """Configure the engine.
+
+        Args:
+            languages: ISO language codes, e.g. ``["en", "hi"]``.
+        """
         self.languages = tuple(languages or ["en"])
 
     def read_words(self, image: np.ndarray) -> list[OCRWord]:

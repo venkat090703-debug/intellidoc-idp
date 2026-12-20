@@ -1,7 +1,8 @@
 # IntelliDoc IDP — Intelligent Document Processing
 
-Turn **invoices, KYC ID cards, resumes, insurance claims, medical
-records, shipping documents, government forms and business reports**
+Turn **invoices, KYC ID cards, utility bills (address proof), resumes,
+insurance claims, medical records, shipping documents, government forms
+and business reports**
 (PDF / JPG / PNG) into **validated, structured data** using OCR, NLP and
 deep learning — with a Streamlit web app, a FastAPI REST backend, a
 database, cloud storage and Docker/AWS deployment.
@@ -26,8 +27,10 @@ database, cloud storage and Docker/AWS deployment.
   ~5× faster than EasyOCR) → Tesseract → EasyOCR, with word bounding
   boxes and confidences. **Second opinion:** low-confidence lines are
   re-read (enlarged crop + second engine) and the readings vote;
-  multilingual (English, Hindi,
+  multilingual OCR (English, Hindi,
   Tamil, Telugu, Kannada, Marathi, Bengali, French, German, Spanish).
+  See [Language support](#language-support) — field extraction is
+  English-only.
 * **Document classification** — TF-IDF + Logistic Regression trained
   with OCR-noise augmentation (keyword fallback).
 * **Hybrid entity extraction** — regex/label rules + **fine-tuned
@@ -61,6 +64,7 @@ database, cloud storage and Docker/AWS deployment.
 |---|---|
 | Invoice | invoice no, invoice/due date, vendor, vendor GSTIN, bill-to, subtotal, tax, total, currency, **line items** |
 | ID card (KYC) | ID type (PAN/Aadhaar/Passport), ID number, name, father's name, DOB, gender, address |
+| Utility bill (KYC address proof) | provider, consumer/account no, bill no, bill date, due date, customer name, service address, billing period, units consumed, amount due — flags bills older than 90 days as address proof |
 | Resume | name, e-mail, phone, location, years of experience, skills, education, organisations, links |
 | Insurance claim | claim no, policy no, claimant, hospital, admission/discharge dates, diagnosis, claim amount |
 | Medical record | patient name/ID, age, gender, visit date, doctor, diagnosis, prescriptions, test results |
@@ -68,6 +72,28 @@ database, cloud storage and Docker/AWS deployment.
 | Application form | application no, service, applicant, DOB, gender, address, phone, e-mail, date |
 | Report | title, date, author, organisation, key figures |
 | Unknown | people, organisations, dates, amounts, e-mails, phones |
+
+Resumes are often laid out in two columns, which PDF text extraction
+reads as one line with the columns joined by wide gaps. The resume rules
+therefore work **per cell**. A name may contain initials ("Priya K"),
+and job titles or headings ("FINANCE EXECUTIVE", "About Me") are never
+taken as the name. A name that matches the e-mail address wins.
+Education keeps only the degree cells, so a language from the next
+column or a summary sentence does not leak in.
+
+### Language support
+
+| Stage | Languages |
+|---|---|
+| OCR (reading the text) | 10: English, Hindi, Tamil, Telugu, Kannada, Marathi, Bengali, French, German, Spanish. Choose them on the Scan page or with `IDP_OCR_LANGUAGES`. |
+| Classification, field extraction, NER | **English only.** The keywords, label rules, regexes, spaCy `en_core_web_sm` and the fine-tuned MiniLM model are all English. |
+
+A Hindi or Tamil document is therefore read correctly, and its text can
+be downloaded. Its fields are found only where the labels or values are
+in English: bilingual forms, numbers, dates, IDs, e-mails and amounts.
+Supporting another language needs that language's label keywords in
+`idp/extraction/fields.py`, plus a multilingual NER model such as
+`xlm-roberta-base` fine-tuned with `scripts/train_transformer_ner.py`.
 
 ---
 
@@ -216,23 +242,24 @@ python -m pytest -q        # unit + integration tests (temp DB/storage)
 
 ## Results
 
-End-to-end evaluation on 48 unseen generated documents (8 types × clean
+End-to-end evaluation on 54 unseen generated documents (9 types × clean
 PNG, simulated phone/scanner JPG, digital PDF) — `python -m scripts.evaluate`,
 full tables in [reports/evaluation.md](reports/evaluation.md):
 
 | Metric | Result |
 |---|---|
 | Document-type classification accuracy | **100 %** |
-| Field extraction accuracy (all fields) | **99.7 %** (v1: 98.2 %) |
-| OCR text similarity vs. ground truth | **99.99 %** |
-| Field accuracy — digital PDF / clean PNG / noisy scan JPG | 100 % / 100 % / 99.2 % |
+| Field extraction accuracy (all fields) | **100 %** on this set (previous 48-doc set: 99.7 %; v1: 98.2 %) |
+| OCR text similarity vs. ground truth | **99.97 %** |
+| Field accuracy — digital PDF / clean PNG / noisy scan JPG | 100 % / 100 % / 100 % (previous set: JPG 99.2 %) |
 | Fine-tuned NER (MiniLM) entity F1, noisy hold-out | **96.7 %** ([reports/ner_metrics.json](reports/ner_metrics.json)) |
 | Classifier accuracy on OCR-noisy hold-out | 100 % ([reports/classifier_metrics.json](reports/classifier_metrics.json)) |
-| Mean time per document (CPU, all formats) | **4.1 s** (v1 with EasyOCR: 18.2 s) |
+| Mean time per document (CPU, all formats) | **3.2 s** (v1 with EasyOCR: 18.2 s) |
 | Time per image page (RapidOCR) / digital PDF / repeat upload | ~4–6 s / 0.4 s / <0.05 s |
 
-The single remaining miss is one insurance-claim field on a noisy scan;
-the validator flags such fields
+On earlier random sets the misses were single fields on noisy JPG scans
+(a GSTIN or an insurance-claim field), so expect about 99.7 % rather than
+a guaranteed 100 %. The validator flags such fields
 (format / checksum / totals) so a reviewer can correct them in the UI.
 
 > Numbers are on synthetic documents with exact ground truth; real-world
@@ -242,7 +269,7 @@ the validator flags such fields
 ## Data
 
 * `scripts/generate_dataset.py` creates the labelled data (Faker
-  `en_IN`): 1,200 training texts with entity spans, 48 rendered
+  `en_IN`): 1,350 training texts with entity spans, 54 rendered
   evaluation files (clean PNG, simulated scans as JPG, digital PDF) and
   one sample per type. All people, companies and ID numbers are fake;
   ID cards are printed as **SPECIMEN**.

@@ -24,11 +24,27 @@ from idp.extraction.fields import FieldSpec, specs_for
 from idp.schemas import ExtractedField
 
 OcrConfidenceFn = Callable[[str], float]
-_NAME_LINE = re.compile(r"^[A-Z][A-Za-z.'-]+(?:\s[A-Z][A-Za-z.'-]+){1,3}$")
+# a person's name: 1-4 capitalised words, initials such as "M" allowed
+_NAME_CELL = re.compile(r"^[A-Z][A-Za-z.'-]*(?:\s[A-Z][A-Za-z.'-]*){0,3}$")
+# words that show a top line is a job title or heading, not a name
+_NOT_NAME = frozenset("""
+    about me profile resume curriculum vitae cv summary objective contact
+    details personal information professional experience education skills
+    portfolio github linkedin career executive engineer manager analyst
+    developer accountant intern consultant officer assistant specialist
+    designer scientist architect lead head director administrator
+    associate trainee coordinator clerk technician supervisor auditor
+    representative finance accounts process quality checker spoc senior
+    junior fresher graduate student teacher professor doctor nurse sales
+    marketing hr
+""".split())
 _COMPANY = re.compile(
     r"\b(pvt|private|ltd|limited|llp|inc|corp(oration)?|co\.|company|"
     r"enterprises|solutions|traders|industries|technologies|services|"
     r"group)\b", re.I)
+_UTILITY = re.compile(
+    r"\b(power|electric\w*|energy|water|gas|board|corporation|"
+    r"discom|telecom|broadband|fibernet|networks?)\b", re.I)
 _GENDERS = {"m": "Male", "male": "Male", "f": "Female", "female": "Female",
             "o": "Other", "other": "Other", "transgender": "Other"}
 
@@ -43,6 +59,16 @@ class FieldExtractor:
 
     def __init__(self, doc_type: str, text: str, entities: list[dict],
                  ocr_confidence: OcrConfidenceFn | None = None) -> None:
+        """Prepare one document for extraction.
+
+        Args:
+            doc_type: Document type key (see ``FIELD_SPECS``).
+            text: Cleaned document text.
+            entities: NER entities (``text``, ``label``, ``start``, ``end``,
+                ``score``, ``source``).
+            ocr_confidence: Maps raw text to the OCR confidence of the line it
+                came from; defaults to 1.0 for everything.
+        """
         self.doc_type = doc_type
         self.text = text
         self.lines = [ln for ln in text.splitlines() if ln.strip()]
@@ -222,6 +248,57 @@ class FieldExtractor:
                                   "heuristic")
         return None
 
+    def _field_provider(self, spec: FieldSpec) -> ExtractedField | None:
+        """Utility provider: label first; else the letterhead line."""
+        found = self._labeled(spec)
+        if found:
+            return found
+        for line in self.lines[:4]:
+            candidate = rules.cells(line)[0] if rules.cells(line) else ""
+            if ":" in candidate or re.search(r"\bbill\b", candidate, re.I):
+                continue
+            if _UTILITY.search(candidate) or _COMPANY.search(candidate):
+                return self._make(spec, candidate, candidate, 0.8,
+                                  "heuristic")
+        return None
+
+    def _field_bill_date(self, spec: FieldSpec) -> ExtractedField | None:
+        """Bill date: label first; else the first date near the top.
+
+        Scanned receipts often glue the label to other text
+        ("INVNo49019 02/09/26"), so the fallback takes the first date in
+        the header with a low confidence, which sends it to review.
+        """
+        found = self._labeled(spec)
+        if found:
+            return found
+        for line in self.lines[:12]:
+            for match in pt.DATE.finditer(line):
+                coerced = rules.coerce_value("date", match.group(0))
+                if coerced:
+                    return self._make(spec, coerced[0], match.group(0),
+                                      0.6, "heuristic")
+        return None
+
+    def _field_amount_due(self, spec: FieldSpec) -> ExtractedField | None:
+        """Amount due: label first; else the last net/total line amount.
+
+        Handles OCR-damaged labels such as "NET =R $s. 957.50" by taking
+        the decimal amount that ends the last net/total/payable line.
+        """
+        found = self._labeled(spec)
+        if found:
+            return found
+        for line in reversed(self.lines):
+            if not re.search(r"\b(net|total|payable|amount)\b", line,
+                             re.I):
+                continue
+            match = re.search(r"(\d[\d,]*\.\d{2})\s*$", line)
+            if match:
+                value = float(match.group(1).replace(",", ""))
+                return self._make(spec, value, line, 0.6, "heuristic")
+        return None
+
     def _field_id_type(self, spec: FieldSpec) -> ExtractedField | None:
         found = self._labeled(spec)
         if found:
@@ -233,15 +310,66 @@ class FieldExtractor:
         return None
 
     def _field_name(self, spec: FieldSpec) -> ExtractedField | None:
+        """Pick the candidate's name from the top of a resume.
+
+        Every cell of the first lines is a candidate if it looks like a
+        name (1-4 capitalised words) and contains no job-title or heading
+        word, so "FINANCE EXECUTIVE" or "About Me" are never chosen.
+        Candidates matching the e-mail address or a PERSON entity win;
+        otherwise the highest one on the page is used.
+        """
         if self.doc_type != "resume":
             return None  # label lookup handles ID cards
-        for line in self.lines[:3]:  # candidate name is usually on top
-            candidate = line.split("  ")[0].strip()
-            if _NAME_LINE.match(candidate) and \
-                    not rules.DEGREES.search(candidate):
-                return self._make(spec, candidate, candidate, 0.8,
-                                  "heuristic")
-        return None
+        best: tuple[float, str] | None = None
+        for index, line in enumerate(self.lines[:8]):
+            for cell in rules.cells(line):
+                score = self._name_score(cell, index)
+                if score is not None and (best is None or score > best[0]):
+                    best = (score, cell)
+        if best is None:
+            return None
+        score, name = best
+        conf = 0.88 if score >= 1.0 else 0.72
+        return self._make(spec, name, name, conf, "heuristic")
+
+    def _name_score(self, cell: str, index: int) -> float | None:
+        """Score one name candidate (``None`` = not a name)."""
+        if not _NAME_CELL.match(cell) or rules.DEGREES.search(cell):
+            return None
+        words = [w.strip(".'-").lower() for w in cell.split()]
+        if any(w in _NOT_NAME for w in words) or \
+                not any(len(w) >= 3 for w in words):
+            return None
+        email = pt.EMAIL.search(self.text)
+        local = email.group(0).split("@")[0].lower() if email else ""
+        in_email = any(len(w) >= 3 and w[:5] in local for w in words)
+        is_person = any(e["label"] == "PERSON" and _overlaps(cell, e["text"])
+                        for e in self.entities)
+        if len(words) == 1 and not (in_email or is_person):
+            return None
+        return (0.6 * in_email + 0.5 * is_person + 0.5
+                - 0.05 * index)
+
+    def _field_location(self, spec: FieldSpec) -> ExtractedField:
+        """Location: label, then a known city, then a sane NER address.
+
+        The NER fallback is only accepted when it reads like a place
+        (letters, no long digit runs), so a phone number can never be
+        returned as a location.
+        """
+        found = self._labeled(spec)
+        if found:
+            return found
+        place = rules.find_location(self.lines[:25])
+        if place:
+            return self._make(spec, place, place, 0.78, "rule")
+        found = self._from_entities(spec)
+        if found and isinstance(found.value, str) and \
+                sum(c.isalpha() for c in found.value) >= 3 and \
+                not re.search(r"\d{5,}", found.value):
+            return found
+        return ExtractedField(spec.name, None, 0.0, "none",
+                              status="missing")
 
     def _field_experience_years(self, spec: FieldSpec):
         years = rules.find_experience_years(self.text)

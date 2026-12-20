@@ -1,6 +1,6 @@
 {
-  "train_size": 1920,
-  "test_size": 240,
+  "train_size": 2160,
+  "test_size": 270,
   "accuracy_noisy_test": 1.0,
   "macro_f1_noisy_test": 1.0,
   "report": {
@@ -52,18 +52,24 @@
       "f1-score": 1.0,
       "support": 30.0
     },
+    "utility_bill": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
     "accuracy": 1.0,
     "macro avg": {
       "precision": 1.0,
       "recall": 1.0,
       "f1-score": 1.0,
-      "support": 240.0
+      "support": 270.0
     },
     "weighted avg": {
       "precision": 1.0,
       "recall": 1.0,
       "f1-score": 1.0,
-      "support": 240.0
+      "support": 270.0
     }
   }
 }

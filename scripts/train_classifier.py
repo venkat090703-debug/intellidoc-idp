@@ -47,6 +47,7 @@ def build_model() -> Pipeline:
 
 
 def main() -> None:
+    """Train TF-IDF + LogisticRegression and save model + metrics."""
     rng = random.Random(7)
     records = [json.loads(line) for line in DATA.read_text(
         encoding="utf-8").splitlines()]

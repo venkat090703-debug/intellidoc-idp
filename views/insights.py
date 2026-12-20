@@ -28,6 +28,7 @@ HEIGHT = 240
 
 
 def gradient_bar() -> alt.Gradient:
+    """Left-to-right gradient in the page's accent colours."""
     return alt.Gradient(gradient="linear", x1=0, x2=1, y1=0, y2=0,
                         stops=[alt.GradientStop(color=P.acc2, offset=0),
                                alt.GradientStop(color=P.acc, offset=1)])
@@ -42,6 +43,7 @@ def panel(key: str, title: str, code: str):
 
 
 def label(doc_type: str) -> str:
+    """Human-readable label for a document type key."""
     return DOC_TYPE_LABELS.get(doc_type, doc_type)
 
 

@@ -1,23 +1,24 @@
 {
   "summary": {
-    "documents": 48,
+    "documents": 54,
     "classification_accuracy": 1.0,
-    "mean_text_similarity": 0.9999,
-    "overall_field_accuracy": 0.9974,
-    "mean_seconds_per_document": 4.0648,
+    "mean_text_similarity": 0.9997,
+    "overall_field_accuracy": 1.0,
+    "mean_seconds_per_document": 3.1692,
     "field_accuracy_by_type": {
       "invoice": 1.0,
       "id_card": 1.0,
       "resume": 1.0,
-      "insurance_claim": 0.9792,
+      "insurance_claim": 1.0,
       "medical_record": 1.0,
       "shipping_document": 1.0,
       "application_form": 1.0,
-      "report": 1.0
+      "report": 1.0,
+      "utility_bill": 1.0
     },
     "field_accuracy_by_format": {
       "png": 1.0,
-      "jpg": 0.9922,
+      "jpg": 1.0,
       "pdf": 1.0
     },
     "field_accuracy_by_field": {
@@ -37,7 +38,7 @@
       "id_card.id_number": 1.0,
       "id_card.id_type": 1.0,
       "id_card.name": 1.0,
-      "insurance_claim.admission_date": 0.8333,
+      "insurance_claim.admission_date": 1.0,
       "insurance_claim.claim_amount": 1.0,
       "insurance_claim.claim_number": 1.0,
       "insurance_claim.claimant_name": 1.0,
@@ -84,7 +85,17 @@
       "shipping_document.port_of_discharge": 1.0,
       "shipping_document.port_of_loading": 1.0,
       "shipping_document.ship_date": 1.0,
-      "shipping_document.shipper": 1.0
+      "shipping_document.shipper": 1.0,
+      "utility_bill.account_number": 1.0,
+      "utility_bill.amount_due": 1.0,
+      "utility_bill.bill_date": 1.0,
+      "utility_bill.bill_number": 1.0,
+      "utility_bill.billing_period": 1.0,
+      "utility_bill.customer_name": 1.0,
+      "utility_bill.due_date": 1.0,
+      "utility_bill.provider": 1.0,
+      "utility_bill.service_address": 1.0,
+      "utility_bill.units_consumed": 1.0
     }
   },
   "documents": [
@@ -96,7 +107,7 @@
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 51.32,
+      "seconds": 41.98,
       "field_scores": {
         "invoice_number": 1.0,
         "invoice_date": 1.0,
@@ -119,7 +130,7 @@
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.66,
+      "seconds": 2.31,
       "field_scores": {
         "id_type": 1.0,
         "id_number": 1.0,
@@ -136,9 +147,9 @@
       "doc_type": "resume",
       "predicted_type": "resume",
       "ocr_engine": "rapidocr",
-      "text_similarity": 0.999,
+      "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 6.12,
+      "seconds": 4.13,
       "field_scores": {
         "name": 1.0,
         "email": 1.0,
@@ -158,7 +169,7 @@
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.48,
+      "seconds": 3.51,
       "field_scores": {
         "claim_number": 1.0,
         "policy_number": 1.0,
@@ -178,7 +189,7 @@
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.59,
+      "seconds": 3.73,
       "field_scores": {
         "patient_name": 1.0,
         "patient_id": 1.0,
@@ -199,7 +210,7 @@
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.67,
+      "seconds": 2.91,
       "field_scores": {
         "document_number": 1.0,
         "ship_date": 1.0,
@@ -219,7 +230,7 @@
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.38,
+      "seconds": 3.21,
       "field_scores": {
         "application_number": 1.0,
         "scheme": 1.0,
@@ -240,7 +251,7 @@
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.36,
+      "seconds": 2.94,
       "field_scores": {
         "title": 1.0,
         "organization": 1.0,
@@ -249,14 +260,36 @@
       }
     },
     {
-      "file": "008_invoice.jpg",
+      "file": "008_utility_bill.png",
+      "format": "png",
+      "doc_type": "utility_bill",
+      "predicted_type": "utility_bill",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 2.72,
+      "field_scores": {
+        "provider": 1.0,
+        "account_number": 1.0,
+        "bill_number": 1.0,
+        "bill_date": 1.0,
+        "due_date": 1.0,
+        "customer_name": 1.0,
+        "service_address": 1.0,
+        "billing_period": 1.0,
+        "units_consumed": 1.0,
+        "amount_due": 1.0
+      }
+    },
+    {
+      "file": "009_invoice.jpg",
       "format": "jpg",
       "doc_type": "invoice",
       "predicted_type": "invoice",
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 5.1,
+      "seconds": 5.79,
       "field_scores": {
         "invoice_number": 1.0,
         "invoice_date": 1.0,
@@ -272,33 +305,32 @@
       }
     },
     {
-      "file": "009_id_card.jpg",
+      "file": "010_id_card.jpg",
       "format": "jpg",
       "doc_type": "id_card",
       "predicted_type": "id_card",
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.24,
+      "seconds": 2.71,
       "field_scores": {
         "id_type": 1.0,
         "id_number": 1.0,
         "name": 1.0,
         "date_of_birth": 1.0,
         "gender": 1.0,
-        "father_name": 1.0,
         "address": 1.0
       }
     },
     {
-      "file": "010_resume.jpg",
+      "file": "011_resume.jpg",
       "format": "jpg",
       "doc_type": "resume",
       "predicted_type": "resume",
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 4.7,
+      "seconds": 5.95,
       "field_scores": {
         "name": 1.0,
         "email": 1.0,
@@ -311,34 +343,34 @@
       }
     },
     {
-      "file": "011_insurance_claim.jpg",
+      "file": "012_insurance_claim.jpg",
       "format": "jpg",
       "doc_type": "insurance_claim",
       "predicted_type": "insurance_claim",
       "ocr_engine": "rapidocr",
-      "text_similarity": 0.999,
-      "field_accuracy": 0.875,
-      "seconds": 3.84,
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.4,
       "field_scores": {
         "claim_number": 1.0,
         "policy_number": 1.0,
         "claimant_name": 1.0,
         "hospital_name": 1.0,
-        "admission_date": 0.0,
+        "admission_date": 1.0,
         "discharge_date": 1.0,
         "diagnosis": 1.0,
         "claim_amount": 1.0
       }
     },
     {
-      "file": "012_medical_record.jpg",
+      "file": "013_medical_record.jpg",
       "format": "jpg",
       "doc_type": "medical_record",
       "predicted_type": "medical_record",
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 4.63,
+      "seconds": 4.07,
       "field_scores": {
         "patient_name": 1.0,
         "patient_id": 1.0,
@@ -352,14 +384,14 @@
       }
     },
     {
-      "file": "013_shipping_document.jpg",
+      "file": "014_shipping_document.jpg",
       "format": "jpg",
       "doc_type": "shipping_document",
       "predicted_type": "shipping_document",
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.39,
+      "seconds": 3.14,
       "field_scores": {
         "document_number": 1.0,
         "ship_date": 1.0,
@@ -372,14 +404,14 @@
       }
     },
     {
-      "file": "014_application_form.jpg",
+      "file": "015_application_form.jpg",
       "format": "jpg",
       "doc_type": "application_form",
       "predicted_type": "application_form",
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 3.34,
+      "seconds": 3.4,
       "field_scores": {
         "application_number": 1.0,
         "scheme": 1.0,
@@ -393,14 +425,14 @@
       }
     },
     {
-      "file": "015_report.jpg",
+      "file": "016_report.jpg",
       "format": "jpg",
       "doc_type": "report",
       "predicted_type": "report",
       "ocr_engine": "rapidocr",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 4.03,
+      "seconds": 3.86,
       "field_scores": {
         "title": 1.0,
         "organization": 1.0,
@@ -409,14 +441,34 @@
       }
     },
     {
-      "file": "016_invoice.pdf",
+      "file": "017_utility_bill.jpg",
+      "format": "jpg",
+      "doc_type": "utility_bill",
+      "predicted_type": "utility_bill",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 4.42,
+      "field_scores": {
+        "provider": 1.0,
+        "account_number": 1.0,
+        "bill_number": 1.0,
+        "bill_date": 1.0,
+        "customer_name": 1.0,
+        "service_address": 1.0,
+        "units_consumed": 1.0,
+        "amount_due": 1.0
+      }
+    },
+    {
+      "file": "018_invoice.pdf",
       "format": "pdf",
       "doc_type": "invoice",
       "predicted_type": "invoice",
       "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 1.43,
+      "seconds": 1.17,
       "field_scores": {
         "invoice_number": 1.0,
         "invoice_date": 1.0,
@@ -432,14 +484,14 @@
       }
     },
     {
-      "file": "017_id_card.pdf",
+      "file": "019_id_card.pdf",
       "format": "pdf",
       "doc_type": "id_card",
       "predicted_type": "id_card",
       "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 0.42,
+      "seconds": 0.25,
       "field_scores": {
         "id_type": 1.0,
         "id_number": 1.0,
@@ -451,14 +503,14 @@
       }
     },
     {
-      "file": "018_resume.pdf",
+      "file": "020_resume.pdf",
       "format": "pdf",
       "doc_type": "resume",
       "predicted_type": "resume",
       "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 0.33,
+      "seconds": 0.29,
       "field_scores": {
         "name": 1.0,
         "email": 1.0,
@@ -471,14 +523,14 @@
       }
     },
     {
-      "file": "019_insurance_claim.pdf",
+      "file": "021_insurance_claim.pdf",
       "format": "pdf",
       "doc_type": "insurance_claim",
       "predicted_type": "insurance_claim",
       "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 0.27,
+      "seconds": 0.36,
       "field_scores": {
         "claim_number": 1.0,
         "policy_number": 1.0,
@@ -491,7 +543,551 @@
       }
     },
     {
-      "file": "020_medical_record.pdf",
+      "file": "022_medical_record.pdf",
+      "format": "pdf",
+      "doc_type": "medical_record",
+      "predicted_type": "medical_record",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.31,
+      "field_scores": {
+        "patient_name": 1.0,
+        "patient_id": 1.0,
+        "age": 1.0,
+        "gender": 1.0,
+        "visit_date": 1.0,
+        "doctor_name": 1.0,
+        "diagnosis": 1.0,
+        "test_results": 1.0,
+        "prescriptions": 1.0
+      }
+    },
+    {
+      "file": "023_shipping_document.pdf",
+      "format": "pdf",
+      "doc_type": "shipping_document",
+      "predicted_type": "shipping_document",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.27,
+      "field_scores": {
+        "document_number": 1.0,
+        "ship_date": 1.0,
+        "shipper": 1.0,
+        "consignee": 1.0,
+        "port_of_loading": 1.0,
+        "port_of_discharge": 1.0,
+        "invoice_value": 1.0,
+        "gross_weight": 1.0
+      }
+    },
+    {
+      "file": "024_application_form.pdf",
+      "format": "pdf",
+      "doc_type": "application_form",
+      "predicted_type": "application_form",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.37,
+      "field_scores": {
+        "application_number": 1.0,
+        "scheme": 1.0,
+        "applicant_name": 1.0,
+        "date_of_birth": 1.0,
+        "gender": 1.0,
+        "address": 1.0,
+        "phone": 1.0,
+        "email": 1.0,
+        "application_date": 1.0
+      }
+    },
+    {
+      "file": "025_report.pdf",
+      "format": "pdf",
+      "doc_type": "report",
+      "predicted_type": "report",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.32,
+      "field_scores": {
+        "title": 1.0,
+        "organization": 1.0,
+        "report_date": 1.0,
+        "author": 1.0
+      }
+    },
+    {
+      "file": "026_utility_bill.pdf",
+      "format": "pdf",
+      "doc_type": "utility_bill",
+      "predicted_type": "utility_bill",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.35,
+      "field_scores": {
+        "provider": 1.0,
+        "account_number": 1.0,
+        "bill_number": 1.0,
+        "bill_date": 1.0,
+        "due_date": 1.0,
+        "customer_name": 1.0,
+        "service_address": 1.0,
+        "billing_period": 1.0,
+        "units_consumed": 1.0,
+        "amount_due": 1.0
+      }
+    },
+    {
+      "file": "027_invoice.png",
+      "format": "png",
+      "doc_type": "invoice",
+      "predicted_type": "invoice",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 0.988,
+      "field_accuracy": 1.0,
+      "seconds": 3.51,
+      "field_scores": {
+        "invoice_number": 1.0,
+        "invoice_date": 1.0,
+        "due_date": 1.0,
+        "vendor_name": 1.0,
+        "vendor_gstin": 1.0,
+        "customer_name": 1.0,
+        "subtotal": 1.0,
+        "tax_amount": 1.0,
+        "total_amount": 1.0,
+        "currency": 1.0,
+        "line_items": 1.0
+      }
+    },
+    {
+      "file": "028_id_card.png",
+      "format": "png",
+      "doc_type": "id_card",
+      "predicted_type": "id_card",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 1.85,
+      "field_scores": {
+        "id_type": 1.0,
+        "id_number": 1.0,
+        "name": 1.0,
+        "date_of_birth": 1.0,
+        "gender": 1.0,
+        "address": 1.0
+      }
+    },
+    {
+      "file": "029_resume.png",
+      "format": "png",
+      "doc_type": "resume",
+      "predicted_type": "resume",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.9,
+      "field_scores": {
+        "name": 1.0,
+        "email": 1.0,
+        "phone": 1.0,
+        "location": 1.0,
+        "experience_years": 1.0,
+        "skills": 1.0,
+        "education": 1.0,
+        "organizations": 1.0
+      }
+    },
+    {
+      "file": "030_insurance_claim.png",
+      "format": "png",
+      "doc_type": "insurance_claim",
+      "predicted_type": "insurance_claim",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 2.81,
+      "field_scores": {
+        "claim_number": 1.0,
+        "policy_number": 1.0,
+        "claimant_name": 1.0,
+        "hospital_name": 1.0,
+        "admission_date": 1.0,
+        "discharge_date": 1.0,
+        "diagnosis": 1.0,
+        "claim_amount": 1.0
+      }
+    },
+    {
+      "file": "031_medical_record.png",
+      "format": "png",
+      "doc_type": "medical_record",
+      "predicted_type": "medical_record",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.05,
+      "field_scores": {
+        "patient_name": 1.0,
+        "patient_id": 1.0,
+        "age": 1.0,
+        "gender": 1.0,
+        "visit_date": 1.0,
+        "doctor_name": 1.0,
+        "diagnosis": 1.0,
+        "test_results": 1.0,
+        "prescriptions": 1.0
+      }
+    },
+    {
+      "file": "032_shipping_document.png",
+      "format": "png",
+      "doc_type": "shipping_document",
+      "predicted_type": "shipping_document",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.25,
+      "field_scores": {
+        "document_number": 1.0,
+        "ship_date": 1.0,
+        "shipper": 1.0,
+        "consignee": 1.0,
+        "port_of_loading": 1.0,
+        "port_of_discharge": 1.0,
+        "invoice_value": 1.0,
+        "gross_weight": 1.0
+      }
+    },
+    {
+      "file": "033_application_form.png",
+      "format": "png",
+      "doc_type": "application_form",
+      "predicted_type": "application_form",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 2.53,
+      "field_scores": {
+        "application_number": 1.0,
+        "scheme": 1.0,
+        "applicant_name": 1.0,
+        "date_of_birth": 1.0,
+        "gender": 1.0,
+        "address": 1.0,
+        "phone": 1.0,
+        "email": 1.0,
+        "application_date": 1.0
+      }
+    },
+    {
+      "file": "034_report.png",
+      "format": "png",
+      "doc_type": "report",
+      "predicted_type": "report",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 2.71,
+      "field_scores": {
+        "title": 1.0,
+        "organization": 1.0,
+        "report_date": 1.0,
+        "author": 1.0
+      }
+    },
+    {
+      "file": "035_utility_bill.png",
+      "format": "png",
+      "doc_type": "utility_bill",
+      "predicted_type": "utility_bill",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 2.67,
+      "field_scores": {
+        "provider": 1.0,
+        "account_number": 1.0,
+        "bill_number": 1.0,
+        "bill_date": 1.0,
+        "due_date": 1.0,
+        "customer_name": 1.0,
+        "service_address": 1.0,
+        "billing_period": 1.0,
+        "units_consumed": 1.0,
+        "amount_due": 1.0
+      }
+    },
+    {
+      "file": "036_invoice.jpg",
+      "format": "jpg",
+      "doc_type": "invoice",
+      "predicted_type": "invoice",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 0.995,
+      "field_accuracy": 1.0,
+      "seconds": 5.87,
+      "field_scores": {
+        "invoice_number": 1.0,
+        "invoice_date": 1.0,
+        "due_date": 1.0,
+        "vendor_name": 1.0,
+        "vendor_gstin": 1.0,
+        "customer_name": 1.0,
+        "subtotal": 1.0,
+        "tax_amount": 1.0,
+        "total_amount": 1.0,
+        "currency": 1.0,
+        "line_items": 1.0
+      }
+    },
+    {
+      "file": "037_id_card.jpg",
+      "format": "jpg",
+      "doc_type": "id_card",
+      "predicted_type": "id_card",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 1.88,
+      "field_scores": {
+        "id_type": 1.0,
+        "id_number": 1.0,
+        "name": 1.0,
+        "date_of_birth": 1.0,
+        "gender": 1.0,
+        "father_name": 1.0,
+        "address": 1.0
+      }
+    },
+    {
+      "file": "038_resume.jpg",
+      "format": "jpg",
+      "doc_type": "resume",
+      "predicted_type": "resume",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 4.93,
+      "field_scores": {
+        "name": 1.0,
+        "email": 1.0,
+        "phone": 1.0,
+        "location": 1.0,
+        "experience_years": 1.0,
+        "skills": 1.0,
+        "education": 1.0,
+        "organizations": 1.0
+      }
+    },
+    {
+      "file": "039_insurance_claim.jpg",
+      "format": "jpg",
+      "doc_type": "insurance_claim",
+      "predicted_type": "insurance_claim",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.69,
+      "field_scores": {
+        "claim_number": 1.0,
+        "policy_number": 1.0,
+        "claimant_name": 1.0,
+        "hospital_name": 1.0,
+        "admission_date": 1.0,
+        "discharge_date": 1.0,
+        "diagnosis": 1.0,
+        "claim_amount": 1.0
+      }
+    },
+    {
+      "file": "040_medical_record.jpg",
+      "format": "jpg",
+      "doc_type": "medical_record",
+      "predicted_type": "medical_record",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.69,
+      "field_scores": {
+        "patient_name": 1.0,
+        "patient_id": 1.0,
+        "age": 1.0,
+        "gender": 1.0,
+        "visit_date": 1.0,
+        "doctor_name": 1.0,
+        "diagnosis": 1.0,
+        "test_results": 1.0,
+        "prescriptions": 1.0
+      }
+    },
+    {
+      "file": "041_shipping_document.jpg",
+      "format": "jpg",
+      "doc_type": "shipping_document",
+      "predicted_type": "shipping_document",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.5,
+      "field_scores": {
+        "document_number": 1.0,
+        "ship_date": 1.0,
+        "shipper": 1.0,
+        "consignee": 1.0,
+        "port_of_loading": 1.0,
+        "port_of_discharge": 1.0,
+        "invoice_value": 1.0,
+        "gross_weight": 1.0
+      }
+    },
+    {
+      "file": "042_application_form.jpg",
+      "format": "jpg",
+      "doc_type": "application_form",
+      "predicted_type": "application_form",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.71,
+      "field_scores": {
+        "application_number": 1.0,
+        "scheme": 1.0,
+        "applicant_name": 1.0,
+        "date_of_birth": 1.0,
+        "gender": 1.0,
+        "address": 1.0,
+        "phone": 1.0,
+        "email": 1.0,
+        "application_date": 1.0
+      }
+    },
+    {
+      "file": "043_report.jpg",
+      "format": "jpg",
+      "doc_type": "report",
+      "predicted_type": "report",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.68,
+      "field_scores": {
+        "title": 1.0,
+        "organization": 1.0,
+        "report_date": 1.0,
+        "author": 1.0
+      }
+    },
+    {
+      "file": "044_utility_bill.jpg",
+      "format": "jpg",
+      "doc_type": "utility_bill",
+      "predicted_type": "utility_bill",
+      "ocr_engine": "rapidocr",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 3.46,
+      "field_scores": {
+        "provider": 1.0,
+        "account_number": 1.0,
+        "bill_number": 1.0,
+        "bill_date": 1.0,
+        "due_date": 1.0,
+        "customer_name": 1.0,
+        "service_address": 1.0,
+        "billing_period": 1.0,
+        "units_consumed": 1.0,
+        "amount_due": 1.0
+      }
+    },
+    {
+      "file": "045_invoice.pdf",
+      "format": "pdf",
+      "doc_type": "invoice",
+      "predicted_type": "invoice",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.39,
+      "field_scores": {
+        "invoice_number": 1.0,
+        "invoice_date": 1.0,
+        "due_date": 1.0,
+        "vendor_name": 1.0,
+        "vendor_gstin": 1.0,
+        "customer_name": 1.0,
+        "subtotal": 1.0,
+        "tax_amount": 1.0,
+        "total_amount": 1.0,
+        "currency": 1.0,
+        "line_items": 1.0
+      }
+    },
+    {
+      "file": "046_id_card.pdf",
+      "format": "pdf",
+      "doc_type": "id_card",
+      "predicted_type": "id_card",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.25,
+      "field_scores": {
+        "id_type": 1.0,
+        "id_number": 1.0,
+        "name": 1.0,
+        "date_of_birth": 1.0,
+        "gender": 1.0,
+        "father_name": 1.0
+      }
+    },
+    {
+      "file": "047_resume.pdf",
+      "format": "pdf",
+      "doc_type": "resume",
+      "predicted_type": "resume",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.18,
+      "field_scores": {
+        "name": 1.0,
+        "email": 1.0,
+        "phone": 1.0,
+        "location": 1.0,
+        "experience_years": 1.0,
+        "skills": 1.0,
+        "education": 1.0,
+        "organizations": 1.0
+      }
+    },
+    {
+      "file": "048_insurance_claim.pdf",
+      "format": "pdf",
+      "doc_type": "insurance_claim",
+      "predicted_type": "insurance_claim",
+      "ocr_engine": "pdf-text",
+      "text_similarity": 1.0,
+      "field_accuracy": 1.0,
+      "seconds": 0.17,
+      "field_scores": {
+        "claim_number": 1.0,
+        "policy_number": 1.0,
+        "claimant_name": 1.0,
+        "hospital_name": 1.0,
+        "admission_date": 1.0,
+        "discharge_date": 1.0,
+        "diagnosis": 1.0,
+        "claim_amount": 1.0
+      }
+    },
+    {
+      "file": "049_medical_record.pdf",
       "format": "pdf",
       "doc_type": "medical_record",
       "predicted_type": "medical_record",
@@ -512,14 +1108,14 @@
       }
     },
     {
-      "file": "021_shipping_document.pdf",
+      "file": "050_shipping_document.pdf",
       "format": "pdf",
       "doc_type": "shipping_document",
       "predicted_type": "shipping_document",
       "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 0.32,
+      "seconds": 0.28,
       "field_scores": {
         "document_number": 1.0,
         "ship_date": 1.0,
@@ -532,14 +1128,14 @@
       }
     },
     {
-      "file": "022_application_form.pdf",
+      "file": "051_application_form.pdf",
       "format": "pdf",
       "doc_type": "application_form",
       "predicted_type": "application_form",
       "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 0.32,
+      "seconds": 0.27,
       "field_scores": {
         "application_number": 1.0,
         "scheme": 1.0,
@@ -553,14 +1149,14 @@
       }
     },
     {
-      "file": "023_report.pdf",
+      "file": "052_report.pdf",
       "format": "pdf",
       "doc_type": "report",
       "predicted_type": "report",
       "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 0.45,
+      "seconds": 0.29,
       "field_scores": {
         "title": 1.0,
         "organization": 1.0,
@@ -569,482 +1165,23 @@
       }
     },
     {
-      "file": "024_invoice.png",
-      "format": "png",
-      "doc_type": "invoice",
-      "predicted_type": "invoice",
-      "ocr_engine": "rapidocr",
+      "file": "053_utility_bill.pdf",
+      "format": "pdf",
+      "doc_type": "utility_bill",
+      "predicted_type": "utility_bill",
+      "ocr_engine": "pdf-text",
       "text_similarity": 1.0,
       "field_accuracy": 1.0,
-      "seconds": 6.12,
+      "seconds": 0.34,
       "field_scores": {
-        "invoice_number": 1.0,
-        "invoice_date": 1.0,
-        "due_date": 1.0,
-        "vendor_name": 1.0,
-        "vendor_gstin": 1.0,
+        "provider": 1.0,
+        "account_number": 1.0,
+        "bill_number": 1.0,
+        "bill_date": 1.0,
         "customer_name": 1.0,
-        "subtotal": 1.0,
-        "tax_amount": 1.0,
-        "total_amount": 1.0,
-        "currency": 1.0,
-        "line_items": 1.0
-      }
-    },
-    {
-      "file": "025_id_card.png",
-      "format": "png",
-      "doc_type": "id_card",
-      "predicted_type": "id_card",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 2.67,
-      "field_scores": {
-        "id_type": 1.0,
-        "id_number": 1.0,
-        "name": 1.0,
-        "date_of_birth": 1.0,
-        "gender": 1.0,
-        "father_name": 1.0
-      }
-    },
-    {
-      "file": "026_resume.png",
-      "format": "png",
-      "doc_type": "resume",
-      "predicted_type": "resume",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 5.35,
-      "field_scores": {
-        "name": 1.0,
-        "email": 1.0,
-        "phone": 1.0,
-        "location": 1.0,
-        "experience_years": 1.0,
-        "skills": 1.0,
-        "education": 1.0,
-        "organizations": 1.0
-      }
-    },
-    {
-      "file": "027_insurance_claim.png",
-      "format": "png",
-      "doc_type": "insurance_claim",
-      "predicted_type": "insurance_claim",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 3.94,
-      "field_scores": {
-        "claim_number": 1.0,
-        "policy_number": 1.0,
-        "claimant_name": 1.0,
-        "hospital_name": 1.0,
-        "admission_date": 1.0,
-        "discharge_date": 1.0,
-        "diagnosis": 1.0,
-        "claim_amount": 1.0
-      }
-    },
-    {
-      "file": "028_medical_record.png",
-      "format": "png",
-      "doc_type": "medical_record",
-      "predicted_type": "medical_record",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 4.42,
-      "field_scores": {
-        "patient_name": 1.0,
-        "patient_id": 1.0,
-        "age": 1.0,
-        "gender": 1.0,
-        "visit_date": 1.0,
-        "doctor_name": 1.0,
-        "diagnosis": 1.0,
-        "test_results": 1.0,
-        "prescriptions": 1.0
-      }
-    },
-    {
-      "file": "029_shipping_document.png",
-      "format": "png",
-      "doc_type": "shipping_document",
-      "predicted_type": "shipping_document",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 3.45,
-      "field_scores": {
-        "document_number": 1.0,
-        "ship_date": 1.0,
-        "shipper": 1.0,
-        "consignee": 1.0,
-        "port_of_loading": 1.0,
-        "port_of_discharge": 1.0,
-        "invoice_value": 1.0,
-        "gross_weight": 1.0
-      }
-    },
-    {
-      "file": "030_application_form.png",
-      "format": "png",
-      "doc_type": "application_form",
-      "predicted_type": "application_form",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 3.44,
-      "field_scores": {
-        "application_number": 1.0,
-        "scheme": 1.0,
-        "applicant_name": 1.0,
-        "date_of_birth": 1.0,
-        "gender": 1.0,
-        "address": 1.0,
-        "phone": 1.0,
-        "email": 1.0,
-        "application_date": 1.0
-      }
-    },
-    {
-      "file": "031_report.png",
-      "format": "png",
-      "doc_type": "report",
-      "predicted_type": "report",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 3.75,
-      "field_scores": {
-        "title": 1.0,
-        "organization": 1.0,
-        "report_date": 1.0,
-        "author": 1.0
-      }
-    },
-    {
-      "file": "032_invoice.jpg",
-      "format": "jpg",
-      "doc_type": "invoice",
-      "predicted_type": "invoice",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 6.77,
-      "field_scores": {
-        "invoice_number": 1.0,
-        "invoice_date": 1.0,
-        "due_date": 1.0,
-        "vendor_name": 1.0,
-        "vendor_gstin": 1.0,
-        "customer_name": 1.0,
-        "subtotal": 1.0,
-        "tax_amount": 1.0,
-        "total_amount": 1.0,
-        "currency": 1.0,
-        "line_items": 1.0
-      }
-    },
-    {
-      "file": "033_id_card.jpg",
-      "format": "jpg",
-      "doc_type": "id_card",
-      "predicted_type": "id_card",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 3.73,
-      "field_scores": {
-        "id_type": 1.0,
-        "id_number": 1.0,
-        "name": 1.0,
-        "date_of_birth": 1.0,
-        "gender": 1.0,
-        "father_name": 1.0,
-        "address": 1.0
-      }
-    },
-    {
-      "file": "034_resume.jpg",
-      "format": "jpg",
-      "doc_type": "resume",
-      "predicted_type": "resume",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 5.52,
-      "field_scores": {
-        "name": 1.0,
-        "email": 1.0,
-        "phone": 1.0,
-        "location": 1.0,
-        "experience_years": 1.0,
-        "skills": 1.0,
-        "education": 1.0,
-        "organizations": 1.0
-      }
-    },
-    {
-      "file": "035_insurance_claim.jpg",
-      "format": "jpg",
-      "doc_type": "insurance_claim",
-      "predicted_type": "insurance_claim",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 5.02,
-      "field_scores": {
-        "claim_number": 1.0,
-        "policy_number": 1.0,
-        "claimant_name": 1.0,
-        "hospital_name": 1.0,
-        "admission_date": 1.0,
-        "discharge_date": 1.0,
-        "diagnosis": 1.0,
-        "claim_amount": 1.0
-      }
-    },
-    {
-      "file": "036_medical_record.jpg",
-      "format": "jpg",
-      "doc_type": "medical_record",
-      "predicted_type": "medical_record",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 6.98,
-      "field_scores": {
-        "patient_name": 1.0,
-        "patient_id": 1.0,
-        "age": 1.0,
-        "gender": 1.0,
-        "visit_date": 1.0,
-        "doctor_name": 1.0,
-        "diagnosis": 1.0,
-        "test_results": 1.0,
-        "prescriptions": 1.0
-      }
-    },
-    {
-      "file": "037_shipping_document.jpg",
-      "format": "jpg",
-      "doc_type": "shipping_document",
-      "predicted_type": "shipping_document",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 4.88,
-      "field_scores": {
-        "document_number": 1.0,
-        "ship_date": 1.0,
-        "shipper": 1.0,
-        "consignee": 1.0,
-        "port_of_loading": 1.0,
-        "port_of_discharge": 1.0,
-        "invoice_value": 1.0,
-        "gross_weight": 1.0
-      }
-    },
-    {
-      "file": "038_application_form.jpg",
-      "format": "jpg",
-      "doc_type": "application_form",
-      "predicted_type": "application_form",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 5.25,
-      "field_scores": {
-        "application_number": 1.0,
-        "scheme": 1.0,
-        "applicant_name": 1.0,
-        "date_of_birth": 1.0,
-        "gender": 1.0,
-        "address": 1.0,
-        "phone": 1.0,
-        "email": 1.0,
-        "application_date": 1.0
-      }
-    },
-    {
-      "file": "039_report.jpg",
-      "format": "jpg",
-      "doc_type": "report",
-      "predicted_type": "report",
-      "ocr_engine": "rapidocr",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 5.7,
-      "field_scores": {
-        "title": 1.0,
-        "organization": 1.0,
-        "report_date": 1.0,
-        "author": 1.0
-      }
-    },
-    {
-      "file": "040_invoice.pdf",
-      "format": "pdf",
-      "doc_type": "invoice",
-      "predicted_type": "invoice",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.5,
-      "field_scores": {
-        "invoice_number": 1.0,
-        "invoice_date": 1.0,
-        "due_date": 1.0,
-        "vendor_name": 1.0,
-        "vendor_gstin": 1.0,
-        "customer_name": 1.0,
-        "subtotal": 1.0,
-        "tax_amount": 1.0,
-        "total_amount": 1.0,
-        "currency": 1.0,
-        "line_items": 1.0
-      }
-    },
-    {
-      "file": "041_id_card.pdf",
-      "format": "pdf",
-      "doc_type": "id_card",
-      "predicted_type": "id_card",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.32,
-      "field_scores": {
-        "id_type": 1.0,
-        "id_number": 1.0,
-        "name": 1.0,
-        "date_of_birth": 1.0,
-        "gender": 1.0,
-        "father_name": 1.0,
-        "address": 1.0
-      }
-    },
-    {
-      "file": "042_resume.pdf",
-      "format": "pdf",
-      "doc_type": "resume",
-      "predicted_type": "resume",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.59,
-      "field_scores": {
-        "name": 1.0,
-        "email": 1.0,
-        "phone": 1.0,
-        "location": 1.0,
-        "experience_years": 1.0,
-        "skills": 1.0,
-        "education": 1.0,
-        "organizations": 1.0
-      }
-    },
-    {
-      "file": "043_insurance_claim.pdf",
-      "format": "pdf",
-      "doc_type": "insurance_claim",
-      "predicted_type": "insurance_claim",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.37,
-      "field_scores": {
-        "claim_number": 1.0,
-        "policy_number": 1.0,
-        "claimant_name": 1.0,
-        "hospital_name": 1.0,
-        "admission_date": 1.0,
-        "discharge_date": 1.0,
-        "diagnosis": 1.0,
-        "claim_amount": 1.0
-      }
-    },
-    {
-      "file": "044_medical_record.pdf",
-      "format": "pdf",
-      "doc_type": "medical_record",
-      "predicted_type": "medical_record",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.42,
-      "field_scores": {
-        "patient_name": 1.0,
-        "patient_id": 1.0,
-        "age": 1.0,
-        "gender": 1.0,
-        "visit_date": 1.0,
-        "doctor_name": 1.0,
-        "diagnosis": 1.0,
-        "test_results": 1.0,
-        "prescriptions": 1.0
-      }
-    },
-    {
-      "file": "045_shipping_document.pdf",
-      "format": "pdf",
-      "doc_type": "shipping_document",
-      "predicted_type": "shipping_document",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.24,
-      "field_scores": {
-        "document_number": 1.0,
-        "ship_date": 1.0,
-        "shipper": 1.0,
-        "consignee": 1.0,
-        "port_of_loading": 1.0,
-        "port_of_discharge": 1.0,
-        "invoice_value": 1.0,
-        "gross_weight": 1.0
-      }
-    },
-    {
-      "file": "046_application_form.pdf",
-      "format": "pdf",
-      "doc_type": "application_form",
-      "predicted_type": "application_form",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.51,
-      "field_scores": {
-        "application_number": 1.0,
-        "scheme": 1.0,
-        "applicant_name": 1.0,
-        "date_of_birth": 1.0,
-        "gender": 1.0,
-        "address": 1.0,
-        "phone": 1.0,
-        "email": 1.0,
-        "application_date": 1.0
-      }
-    },
-    {
-      "file": "047_report.pdf",
-      "format": "pdf",
-      "doc_type": "report",
-      "predicted_type": "report",
-      "ocr_engine": "pdf-text",
-      "text_similarity": 1.0,
-      "field_accuracy": 1.0,
-      "seconds": 0.39,
-      "field_scores": {
-        "title": 1.0,
-        "organization": 1.0,
-        "report_date": 1.0,
-        "author": 1.0
+        "service_address": 1.0,
+        "units_consumed": 1.0,
+        "amount_due": 1.0
       }
     }
   ]

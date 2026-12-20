@@ -26,6 +26,7 @@ NOTEBOOK = ROOT / "notebooks" / "IDP_demo.ipynb"
 
 
 def main() -> None:
+    """Execute the notebook in place with the project's venv kernel."""
     with tempfile.TemporaryDirectory() as tmp:
         spec_dir = Path(tmp) / "kernels" / "idp-venv"
         spec_dir.mkdir(parents=True)

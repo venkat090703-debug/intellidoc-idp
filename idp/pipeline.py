@@ -137,6 +137,11 @@ class DocumentPipeline:
     """Runs every processing stage for a single document."""
 
     def __init__(self, options: PipelineOptions | None = None) -> None:
+        """Create a pipeline.
+
+        Args:
+            options: Processing options; defaults to :class:`PipelineOptions`.
+        """
         self.options = options or PipelineOptions()
 
     def process(self, filename: str, data: bytes) -> DocumentResult:

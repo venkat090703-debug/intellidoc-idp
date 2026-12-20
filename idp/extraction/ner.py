@@ -40,6 +40,12 @@ class SpacyNER:
     source = "spacy"
 
     def __init__(self, model_name: str | None = None) -> None:
+        """Create a lazy spaCy wrapper (the model loads on first use).
+
+        Args:
+            model_name: spaCy package name; defaults to
+                ``settings.spacy_model``.
+        """
         self.model_name = model_name or settings.spacy_model
         self._nlp = None
         self.error: str | None = None
@@ -85,6 +91,12 @@ class TransformerNER:
     source = "transformer"
 
     def __init__(self, model_dir: Path | None = None) -> None:
+        """Create a lazy wrapper for the fine-tuned token classifier.
+
+        Args:
+            model_dir: Folder with ``config.json`` / weights / tokenizer;
+                defaults to ``settings.transformer_ner_dir``.
+        """
         self.model_dir = Path(model_dir or settings.transformer_ner_dir)
         self._model = None
         self._tokenizer = None

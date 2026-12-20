@@ -34,6 +34,12 @@ class TesseractEngine(OCREngine):
     name = "tesseract"
 
     def __init__(self, languages: list[str] | None = None) -> None:
+        """Configure the engine.
+
+        Args:
+            languages: ISO codes, mapped to Tesseract names
+                (``en`` -> ``eng``).
+        """
         codes = [TESSERACT_LANGS.get(lang, lang)
                  for lang in (languages or ["en"])]
         self.lang = "+".join(codes)

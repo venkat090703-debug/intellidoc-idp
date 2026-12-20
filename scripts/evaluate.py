@@ -76,6 +76,7 @@ def field_score(kind: str, expected, predicted) -> float:
 
 
 def main() -> None:
+    """Run the pipeline on the eval set and write the reports."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--engine", default="auto")

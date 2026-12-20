@@ -153,6 +153,7 @@ def evaluate(model, tokenizer, examples) -> dict:
 
 
 def main() -> None:
+    """Fine-tune the token classifier and save it with metrics."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--base",
                         default="sentence-transformers/all-MiniLM-L6-v2")

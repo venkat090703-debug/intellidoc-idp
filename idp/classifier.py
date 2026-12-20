@@ -43,6 +43,12 @@ KEYWORDS: dict[str, dict[str, float]] = {
     "report": {"report": 3, "executive summary": 3, "quarter": 1,
                "analysis": 1, "conclusion": 2, "recommendations": 2,
                "prepared by": 1},
+    "utility_bill": {"consumer no": 3, "units consumed": 3,
+                     "billing period": 3, "electricity": 2, "tariff": 2,
+                     "meter": 2, "kwh": 2, "arrears": 2, "water bill": 3,
+                     "gas bill": 3, "broadband": 2, "service address": 2,
+                     "lpg": 3, "cylinder": 2, "gas agency": 3,
+                     "refill": 2, "cash memo": 2},
 }
 
 
