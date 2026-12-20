@@ -1,12 +1,70 @@
 [server]
 maxUploadSize = 10
 headless = true
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
 
+[client]
+toolbarMode = "minimal"
+
 [theme]
-primaryColor = "#2563eb"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f3f6fb"
-textColor = "#1f2937"
+base = "dark"
+primaryColor = "#00e5ff"
+backgroundColor = "#05070a"
+secondaryBackgroundColor = "#11151c"
+textColor = "#e6edf3"
+borderColor = "#2a3140"
+baseRadius = "4px"
+buttonRadius = "2px"
+font = "Chakra Petch, sans-serif"
+headingFont = "Orbitron, sans-serif"
+codeFont = "JetBrains Mono, monospace"
+showWidgetBorder = true
+dataframeHeaderBackgroundColor = "#0b0f15"
+
+[[theme.fontFaces]]
+family = "Orbitron"
+url = "app/static/fonts/orbitron-500.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Orbitron"
+url = "app/static/fonts/orbitron-700.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Orbitron"
+url = "app/static/fonts/orbitron-900.woff2"
+weight = 900
+
+[[theme.fontFaces]]
+family = "Chakra Petch"
+url = "app/static/fonts/chakra-petch-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Chakra Petch"
+url = "app/static/fonts/chakra-petch-500.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Chakra Petch"
+url = "app/static/fonts/chakra-petch-600.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Chakra Petch"
+url = "app/static/fonts/chakra-petch-700.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-600.woff2"
+weight = 600

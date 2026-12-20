@@ -80,3 +80,17 @@ def test_api_rejects_only_bad_files():
     response = client.post("/api/v1/documents",
                            files=[("files", ("x.exe", b"MZ", "app/x"))])
     assert response.status_code == 422
+
+
+def test_review_notes_explain_flagged_documents(invoice_pdf):
+    result = process_and_store("invoice.pdf", invoice_pdf,
+                               PipelineOptions(doc_type="invoice",
+                                               review_threshold=0.999))
+    repo = DocumentRepository()
+    notes = repo.review_notes([result.document_id])
+    assert result.needs_review
+    assert notes[result.document_id]
+    fields = [name for name, _ in notes[result.document_id]]
+    assert len(fields) == len(set(fields))  # each field reported once
+    assert all(reason for _, reason in notes[result.document_id])
+    assert repo.review_notes([]) == {}

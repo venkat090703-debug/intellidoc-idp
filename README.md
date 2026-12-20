@@ -101,13 +101,17 @@ database, cloud storage and Docker/AWS deployment.
 
 ```
 IntelliDoc_IDP/
-├── app.py                     Streamlit UI
+├── app.py                     Streamlit entry point (page router)
+├── views/                     UI pages: home, scan, vault, insights, codex
+├── ui/                        theme (CSS), SVG artwork, HUD widgets, logic
+├── static/fonts/              bundled Orbitron / Chakra Petch / JetBrains Mono
 ├── api/main.py                FastAPI backend
 ├── idp/                       core package (one module per stage)
 │   ├── config.py  schemas.py  ingestion.py  preprocessing.py
 │   ├── cleaning.py  classifier.py  validation.py  pipeline.py
 │   ├── service.py  storage.py  database.py
-│   ├── ocr/        base.py  easyocr_engine.py  tesseract_engine.py  router.py
+│   ├── ocr/        base.py  rapidocr_engine.py  easyocr_engine.py
+│   │               tesseract_engine.py  router.py
 │   └── extraction/ fields.py  patterns.py  rules.py  ner.py  extractor.py
 ├── scripts/
 │   ├── generate_dataset.py    synthetic labelled documents
@@ -161,8 +165,23 @@ away. To rebuild everything (dataset → models → tests → evaluation):
 streamlit run app.py                     # http://localhost:8501
 ```
 
-Upload files (or tick sample documents) → **Process** → review the
-fields, correct flagged ones, download JSON/CSV, browse **History**.
+A cyber-HUD interface with five pages, each in its own colour world:
+
+| Page | Colours | What it does |
+|---|---|---|
+| **Home** | graphite / black | animated command deck; four module buttons only |
+| **Scan Lab** | cyan | upload or pick samples → **Initiate scan**; report, OCR overlay, fields, corrections, downloads |
+| **Data Vault** | violet | every stored document, filters, record inspector, corrections |
+| **Insights** | amber | charts of processed documents + benchmark accuracy |
+| **Codex** | emerald | what the app is and how the pipeline works |
+
+* **Review explanations** — hover (desktop) or tap (phone) a `REVIEW ?`,
+  `INVALID ?` or `MISSING ?` status chip to see exactly what to check.
+* **Delay alert** — if a scan runs clearly longer than usual (or the
+  models are still loading), a pop-up and a banner explain why.
+* **Mobile ready** — tables turn into cards, tiles and charts stack with
+  even spacing, the nav bar collapses to icons.
+* Fonts are bundled (`static/fonts/`), so the look works offline too.
 
 **REST API**
 

@@ -188,6 +188,40 @@ class DocumentRepository:
             row = session.scalars(query).first()
             return self.to_dict(row) if row else None
 
+    def review_notes(self, document_ids: list[str]
+                     ) -> dict[str, list[tuple[str, str]]]:
+        """Why each document needs review: ``(field, reason)`` pairs.
+
+        Covers fields that are low-confidence, invalid or missing with a
+        message, plus document-level validation errors (one entry per
+        field, so a missing field is not reported twice).
+        """
+        notes: dict[str, list[tuple[str, str]]] = {i: [] for i in
+                                                    document_ids}
+        if not document_ids:
+            return notes
+        with get_session(self.url) as session:
+            fields = session.scalars(select(FieldRecord).where(
+                FieldRecord.document_id.in_(document_ids))
+                .order_by(FieldRecord.position)).all()
+            for f in fields:
+                if not needs_attention(f.status, f.message):
+                    continue
+                reason = f.message or (
+                    f"confidence {f.confidence:.0%} is below the review "
+                    "threshold" if f.status == "review" else f.status)
+                notes[f.document_id].append((f.name, reason))
+            docs = session.scalars(select(DocumentRecord).where(
+                DocumentRecord.id.in_(document_ids))).all()
+            for doc in docs:
+                seen = {name for name, _ in notes[doc.id]}
+                for issue in json.loads(doc.issues_json or "[]"):
+                    field = issue.get("field", "document")
+                    if issue.get("severity") == "error" and field not in seen:
+                        notes[doc.id].append((field, issue.get("message", "")))
+                        seen.add(field)
+        return notes
+
     def stats(self) -> dict:
         """Counts per document type and review status."""
         with get_session(self.url) as session:
