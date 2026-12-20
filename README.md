@@ -1,5 +1,11 @@
 # IntelliDoc IDP — Intelligent Document Processing
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://venkat090703-debug-intellidoc-idp-app-xliypj.streamlit.app/)
+
+**Live demo:** https://venkat090703-debug-intellidoc-idp-app-xliypj.streamlit.app/
+(Streamlit Community Cloud; if the app was asleep, click *"Yes, get this
+app back up"* and wait about a minute while the models load).
+
 Turn **invoices, KYC ID cards, utility bills (address proof), resumes,
 insurance claims, medical records, shipping documents, government forms
 and business reports**
@@ -281,9 +287,11 @@ a guaranteed 100 %. The validator flags such fields
 
 ## Deployment
 
-* **Streamlit Community Cloud** — New app → this repo → `app.py`
-  (`packages.txt` installs Tesseract, `requirements.txt` the CPU stack).
-* **Hugging Face Spaces** — Docker Space using the `Dockerfile`.
+* **Streamlit Community Cloud** (live, see the link at the top) — New
+  app → this repo → `app.py`, Python 3.13 (`packages.txt` installs
+  Tesseract, `requirements.txt` the CPU stack).
+* **Hugging Face Spaces** — Docker Space using the `Dockerfile` with
+  `app_port: 8501` (Docker Spaces need a PRO plan since 2026).
 * **AWS** — EC2 + docker compose, S3 for documents, RDS PostgreSQL, or
   ECS Fargate with auto-scaling: see **[deploy/AWS.md](deploy/AWS.md)**.
 
