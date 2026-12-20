@@ -19,6 +19,9 @@ except ImportError:  # pragma: no cover - dotenv is in requirements
     pass
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# Quieter third-party libraries (Windows symlink notice, tokenizer threads)
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 
 def _env_bool(name: str, default: bool) -> bool:

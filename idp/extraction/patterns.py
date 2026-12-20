@@ -155,7 +155,16 @@ def repair_email(text: str) -> str | None:
     local, _, domain = text.strip().partition("@")
     local = re.sub(r"\s+", ".", local.strip().split("  ")[-1])
     local = re.sub(r"(?<=\d)[Oo]|[Oo](?=\d)", "0", local)
-    domain = re.sub(r"\s+", "", domain).split("|")[0].rstrip(".,;:")
+    # domain words: the first one plus following TLD-like words
+    # ("outlook com Phone: ..." -> "outlook.com"), stop at the next column
+    tokens = domain.replace("|", " ").split()
+    parts = tokens[:1]
+    for token in tokens[1:]:
+        token = token.strip(".,;")
+        if not re.fullmatch(_TLDS, token, flags=re.I):
+            break
+        parts.append(token)
+    domain = ".".join(parts).rstrip(".,;:")
     if "." not in domain:
         domain = re.sub(rf"(?<=[a-z]){_TLDS}$", r".\1", domain, flags=re.I)
     candidate = f"{local}@{domain}".lower()

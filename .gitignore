@@ -26,3 +26,5 @@ Thumbs.db
 .vscode/
 .idea/
 reports_ner_train.log
+reports_eval.log
+reports_nb.log

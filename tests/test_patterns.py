@@ -65,6 +65,8 @@ def test_repair_id_fixes_ocr_lookalikes():
 def test_repair_email_and_slashes():
     assert pt.repair_email("keya dave6O@outlookcom") == \
         "keya.dave60@outlook.com"
+    assert pt.repair_email("neel sampath4@outlook com Phone: +91-84027") \
+        == "neel.sampath4@outlook.com"
     assert pt.repair_email("no at sign") is None
     assert pt.repair_slashes("POLI2026/306968") == "POL/2026/306968"
     assert pt.repair_slashes("INV-2024-0001") == "INV-2024-0001"

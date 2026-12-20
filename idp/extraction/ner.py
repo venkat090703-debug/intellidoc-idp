@@ -101,6 +101,10 @@ class TransformerNER:
                 try:
                     from transformers import (AutoModelForTokenClassification,
                                               AutoTokenizer)
+                    from transformers.utils import logging as hf_logging
+
+                    hf_logging.set_verbosity_error()
+                    hf_logging.disable_progress_bar()
 
                     self._tokenizer = AutoTokenizer.from_pretrained(
                         self.model_dir)
