@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Environments and secrets
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+*.pem
+
+# Runtime data (generated / user uploads)
+data/idp.db
+data/uploads/
+data/synthetic/
+install.log
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+reports_ner_train.log

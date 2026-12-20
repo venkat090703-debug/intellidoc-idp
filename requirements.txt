@@ -1,0 +1,35 @@
+# Runtime dependencies (app, API, pipeline). Python 3.10 - 3.13.
+# CPU-only PyTorch: the CUDA build is ~2 GB and not needed for inference.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+torchvision==0.29.2
+
+# OCR and computer vision
+easyocr==1.7.2
+pytesseract==0.3.13
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+pymupdf==2.3
+numpy==2.5.5
+
+# NLP
+spacy==3.8.21
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+transformers==5.27.1
+tokenizers==0.23.3
+safetensors==0.8.0
+scikit-learn==1.10.0
+joblib==1.6.0
+pandas==3.1.2
+
+# API, UI, persistence
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+python-multipart==0.0.37
+streamlit==1.68.0
+requests==2.34.2
+SQLAlchemy==2.1.10
+psycopg2-binary>=2.9
+boto3==1.45.5
+python-dotenv==1.2.4
+pydantic==2.14.4
