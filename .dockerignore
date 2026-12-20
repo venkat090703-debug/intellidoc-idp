@@ -1,0 +1,18 @@
+# Keep the image small and never ship local/personal data
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.ipynb_checkpoints
+.env
+.streamlit/secrets.toml
+data/idp.db
+data/uploads
+data/synthetic
+*.log
+TUTORIAL.md
+tests
