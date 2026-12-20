@@ -1,0 +1,55 @@
+# Full stack: PostgreSQL + FastAPI backend + Streamlit UI.
+#   docker compose up --build
+#   UI:  http://localhost:8501     API docs: http://localhost:8000/docs
+# On AWS EC2 the same file runs unchanged; set IDP_STORAGE=s3 and
+# IDP_S3_BUCKET in a .env file to keep uploads in S3 (see deploy/AWS.md).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_PASSWORD: idp
+      POSTGRES_DB: idp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idp"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 2
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg2://idp:idp@db:5432/idp
+      IDP_LOCAL_STORAGE_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ui:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg2://idp:idp@db:5432/idp
+      IDP_API_URL: http://api:8000
+      IDP_LOCAL_STORAGE_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  uploads:
