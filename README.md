@@ -1,0 +1,244 @@
+# IntelliDoc IDP — Intelligent Document Processing
+
+Turn **invoices, KYC ID cards, resumes, insurance claims, medical
+records, shipping documents, government forms and business reports**
+(PDF / JPG / PNG) into **validated, structured data** using OCR, NLP and
+deep learning — with a Streamlit web app, a FastAPI REST backend, a
+database, cloud storage and Docker/AWS deployment.
+
+> GUVI × HCL final project — *Intelligent Document Processing System
+> using NLP, Computer Vision and Cloud Deployment*.
+
+![pipeline](https://img.shields.io/badge/OCR-EasyOCR%20%7C%20Tesseract-blue)
+![nlp](https://img.shields.io/badge/NER-fine--tuned%20BERT%20%2B%20spaCy-green)
+![api](https://img.shields.io/badge/API-FastAPI-teal)
+![ui](https://img.shields.io/badge/UI-Streamlit-red)
+
+---
+
+## Features
+
+* **Multi-format ingestion** — PDF (digital and scanned, multi-page),
+  JPG, PNG; type, size, signature and readability checks; batch upload.
+* **OpenCV preprocessing** — resize, grayscale, denoise, deskew
+  (projection profile), adaptive threshold; every step viewable in the UI.
+* **Dynamic OCR routing** — PDF text layer → Tesseract → EasyOCR, with
+  word bounding boxes and confidences; multilingual (English, Hindi,
+  Tamil, Telugu, Kannada, Marathi, Bengali, French, German, Spanish).
+* **Document classification** — TF-IDF + Logistic Regression trained
+  with OCR-noise augmentation (keyword fallback).
+* **Hybrid entity extraction** — regex/label rules + **fine-tuned
+  transformer (MiniLM/BERT) token classifier** (PERSON, ORG, DATE, AMOUNT, ADDRESS, ID) + spaCy
+  NER; invoice line-item table parsing.
+* **OCR error repair** — position-aware fixes for PAN/GSTIN (O↔0,
+  B↔8, Z↔2), damaged e-mails, "/" read as "I", stray letters in amounts,
+  missing table quantities inferred from price × qty = amount.
+* **Business-rule validation** — required fields, date sanity, totals
+  (subtotal + tax = total, line items = subtotal), PAN / GSTIN /
+  passport formats, **Aadhaar Verhoeff checksum**, e-mail / phone.
+* **Confidence & human review** — per-field confidence (rule prior ×
+  OCR confidence, boosted when rule and model agree); low-confidence
+  fields highlighted; corrections saved with an audit trail.
+* **Persistence** — original files in local storage or **Amazon S3**;
+  results in **SQLite** or **PostgreSQL / Amazon RDS** (SQLAlchemy).
+* **REST API** — upload, list, get, download, correct, delete.
+* **Deployment** — Streamlit Community Cloud, Hugging Face Spaces,
+  Docker, docker-compose (Postgres + API + UI), AWS EC2 / ECS.
+
+## Supported documents and fields
+
+| Type | Fields |
+|---|---|
+| Invoice | invoice no, invoice/due date, vendor, vendor GSTIN, bill-to, subtotal, tax, total, currency, **line items** |
+| ID card (KYC) | ID type (PAN/Aadhaar/Passport), ID number, name, father's name, DOB, gender, address |
+| Resume | name, e-mail, phone, location, years of experience, skills, education, organisations, links |
+| Insurance claim | claim no, policy no, claimant, hospital, admission/discharge dates, diagnosis, claim amount |
+| Medical record | patient name/ID, age, gender, visit date, doctor, diagnosis, prescriptions, test results |
+| Shipping document | B/L / delivery note no, date, shipper, consignee, ports, invoice value, gross weight |
+| Application form | application no, service, applicant, DOB, gender, address, phone, e-mail, date |
+| Report | title, date, author, organisation, key figures |
+| Unknown | people, organisations, dates, amounts, e-mails, phones |
+
+---
+
+## Architecture / workflow
+
+```
+            ┌──────────────┐        ┌──────────────────┐
+ Browser ──▶│ Streamlit UI │──(opt)▶│ FastAPI REST API │
+            │   app.py     │        │   api/main.py    │
+            └──────┬───────┘        └────────┬─────────┘
+                   └──────────┬──────────────┘
+                              ▼
+                 idp/service.py  process_and_store()
+                              │
+   ┌──────────────────────────┼─────────────────────────────────────┐
+   │ idp/pipeline.py                                                │
+   │  1 ingestion.py      validate + load pages (PyMuPDF / Pillow)  │
+   │  2 preprocessing.py  resize, gray, denoise, deskew, threshold  │
+   │  3 ocr/router.py     pdf-text │ Tesseract │ EasyOCR            │
+   │  4 cleaning.py       normalise text                            │
+   │  5 classifier.py     document type                             │
+   │  6 extraction/       rules + fine-tuned MiniLM + spaCy         │
+   │  7 validation.py     business rules, confidence → review       │
+   └──────────────────────────┬─────────────────────────────────────┘
+                 ┌────────────┴────────────┐
+                 ▼                         ▼
+        storage.py (local / S3)   database.py (SQLite / PostgreSQL)
+```
+
+## Project structure
+
+```
+IntelliDoc_IDP/
+├── app.py                     Streamlit UI
+├── api/main.py                FastAPI backend
+├── idp/                       core package (one module per stage)
+│   ├── config.py  schemas.py  ingestion.py  preprocessing.py
+│   ├── cleaning.py  classifier.py  validation.py  pipeline.py
+│   ├── service.py  storage.py  database.py
+│   ├── ocr/        base.py  easyocr_engine.py  tesseract_engine.py  router.py
+│   └── extraction/ fields.py  patterns.py  rules.py  ner.py  extractor.py
+├── scripts/
+│   ├── generate_dataset.py    synthetic labelled documents
+│   ├── train_classifier.py    TF-IDF + Logistic Regression
+│   ├── train_transformer_ner.py  BERT fine-tuning (token classification)
+│   ├── evaluate.py            end-to-end accuracy report
+│   ├── run_notebook.py        executes the demo notebook with this venv
+│   └── ocr_noise.py           OCR-style data augmentation
+├── models/                    trained classifier + fine-tuned MiniLM NER
+├── data/samples/              one demo document per type
+├── reports/                   evaluation / classifier / NER metrics
+├── notebooks/IDP_demo.ipynb   the pipeline in action, stage by stage
+├── tests/                     pytest suite (unit + API integration)
+├── deploy/AWS.md              EC2 / ECS / S3 / RDS deployment guide
+├── Dockerfile  docker-compose.yml  packages.txt  .streamlit/config.toml
+├── requirements.txt  requirements-dev.txt  pyproject.toml  .env.example
+├── run_app.ps1  run_api.ps1  run_tests.ps1  run_all.ps1  run_all.sh
+├── README.md  TUTORIAL.md
+```
+
+---
+
+## Setup
+
+Requirements: **Python 3.10 – 3.13**, Git. Optional: Tesseract
+(`apt install tesseract-ocr` / [Windows installer](https://github.com/UB-Mannheim/tesseract/wiki)) —
+without it EasyOCR is used.
+
+```bash
+git clone https://github.com/<your-user>/intellidoc-idp.git
+cd intellidoc-idp
+python -m venv .venv
+# Windows: .\.venv\Scripts\activate     Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-dev.txt     # tests, lint, notebook, data generator
+cp .env.example .env                    # optional settings
+```
+
+The trained models are committed in `models/`, so the app works right
+away. To rebuild everything (dataset → models → tests → evaluation):
+
+```bash
+./run_all.sh          # Windows: .\run_all.ps1
+```
+
+## Usage
+
+**Web app**
+
+```bash
+streamlit run app.py                     # http://localhost:8501
+```
+
+Upload files (or tick sample documents) → **Process** → review the
+fields, correct flagged ones, download JSON/CSV, browse **History**.
+
+**REST API**
+
+```bash
+uvicorn api.main:app --reload --port 8000   # docs: http://localhost:8000/docs
+curl -F "files=@data/samples/sample_invoice.jpg" http://localhost:8000/api/v1/documents
+```
+
+**Python**
+
+```python
+from idp.pipeline import process_file
+result = process_file("data/samples/sample_invoice.jpg")
+print(result.doc_type, result.field_map())
+```
+
+**Full stack with Docker** (PostgreSQL + API + UI)
+
+```bash
+docker compose up --build
+```
+
+## Tests and code quality
+
+```bash
+python -m ruff check .     # PEP 8 (79-char lines), imports, naming, bugbear
+python -m pytest -q        # unit + integration tests (temp DB/storage)
+```
+
+## Results
+
+End-to-end evaluation on 48 unseen generated documents (8 types × clean
+PNG, simulated phone/scanner JPG, digital PDF) — `python -m scripts.evaluate`,
+full tables in [reports/evaluation.md](reports/evaluation.md):
+
+| Metric | Result |
+|---|---|
+| Document-type classification accuracy | **100 %** |
+| Field extraction accuracy (all fields) | **98.2 %** |
+| OCR text similarity vs. ground truth | **99.8 %** |
+| Field accuracy — digital PDF / clean scan / noisy scan | 100 % / 98.4 % / 96.1 % |
+| Fine-tuned NER (MiniLM) entity F1, noisy hold-out | **96.7 %** ([reports/ner_metrics.json](reports/ner_metrics.json)) |
+| Classifier accuracy on OCR-noisy hold-out | 100 % ([reports/classifier_metrics.json](reports/classifier_metrics.json)) |
+| Time per page (CPU, EasyOCR) / digital PDF | ~15–20 s / 0.2 s |
+
+The remaining misses are single-character OCR errors on noisy scans
+(e.g. one GSTIN character); the validator flags such fields
+(format / checksum / totals) so a reviewer can correct them in the UI.
+
+> Numbers are on synthetic documents with exact ground truth; real-world
+> documents with unseen layouts will score lower on layout-dependent
+> fields, which is what the confidence + review workflow is for.
+
+## Data
+
+* `scripts/generate_dataset.py` creates the labelled data (Faker
+  `en_IN`): 1,200 training texts with entity spans, 48 rendered
+  evaluation files (clean PNG, simulated scans as JPG, digital PDF) and
+  one sample per type. All people, companies and ID numbers are fake;
+  ID cards are printed as **SPECIMEN**.
+* Real datasets from the brief can be used directly with
+  `process_file()`: [Kaggle invoices](https://www.kaggle.com/search?q=invoice+dataset),
+  [Kaggle resumes](https://www.kaggle.com/datasets/snehaanbhawal/resume-dataset),
+  [RVL-CDIP](https://huggingface.co/datasets/aharley/rvl_cdip) (document
+  classes for training the classifier).
+
+## Deployment
+
+* **Streamlit Community Cloud** — New app → this repo → `app.py`
+  (`packages.txt` installs Tesseract, `requirements.txt` the CPU stack).
+* **Hugging Face Spaces** — Docker Space using the `Dockerfile`.
+* **AWS** — EC2 + docker compose, S3 for documents, RDS PostgreSQL, or
+  ECS Fargate with auto-scaling: see **[deploy/AWS.md](deploy/AWS.md)**.
+
+## Configuration
+
+All settings are environment variables (see `.env.example`):
+`IDP_OCR_ENGINE`, `IDP_OCR_LANGUAGES`, `IDP_MAX_FILE_MB`,
+`IDP_MAX_PAGES`, `IDP_REVIEW_THRESHOLD`, `DATABASE_URL`, `IDP_STORAGE`,
+`IDP_S3_BUCKET`, `IDP_API_URL`, `TESSERACT_CMD`, …
+
+## Tech stack
+
+OpenCV · EasyOCR · Tesseract · PyMuPDF · Pillow · PyTorch · Hugging
+Face Transformers (MiniLM fine-tuning) · spaCy · scikit-learn · FastAPI ·
+Streamlit · SQLAlchemy (SQLite / PostgreSQL) · boto3 (S3) · Docker ·
+pytest · ruff
+
+A full step-by-step explanation is in **[TUTORIAL.md](TUTORIAL.md)**.
