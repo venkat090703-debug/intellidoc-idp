@@ -123,6 +123,11 @@ class DocumentRepository:
     """All database reads/writes in one place."""
 
     def __init__(self, url: str | None = None) -> None:
+        """Create a repository.
+
+        Args:
+            url: SQLAlchemy URL; ``None`` uses ``settings.database_url``.
+        """
         self.url = url
 
     def save(self, result: DocumentResult, storage_uri: str | None,

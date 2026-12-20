@@ -41,6 +41,7 @@ PAGES = [
 
 
 def main() -> None:
+    """Start the app: session state, model warm-up, page router."""
     init_state()
     start_warm_up()  # models load in the background while users browse
     st.navigation(PAGES, position="hidden").run()
