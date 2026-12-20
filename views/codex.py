@@ -99,7 +99,7 @@ STAGES = [
      "+ second opinion.", "ocr/router.py"),
     ("clean", "Cleaning", "Unicode, look-alike digits, spacing and noise "
      "repaired.", "cleaning.py"),
-    ("classify", "Classify", "TF-IDF + logistic regression picks one of 8 "
+    ("classify", "Classify", "TF-IDF + logistic regression picks one of 9 "
      "document classes.", "classifier.py"),
     ("ner", "Extract", "Label rules + fine-tuned MiniLM NER + spaCy find "
      "the fields.", "extraction/"),

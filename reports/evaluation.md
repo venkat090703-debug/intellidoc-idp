@@ -1,10 +1,10 @@
 # Pipeline evaluation
 
-Documents: **48**  
+Documents: **54**  
 Document-type accuracy: **100.0%**  
-Overall field accuracy: **99.7%**  
+Overall field accuracy: **100.0%**  
 OCR text similarity: **100.0%**  
-Mean time per document: **4.1 s**
+Mean time per document: **3.2 s**
 
 ## Field accuracy by document type
 
@@ -13,18 +13,19 @@ Mean time per document: **4.1 s**
 | invoice | 100.0% |
 | id_card | 100.0% |
 | resume | 100.0% |
-| insurance_claim | 97.9% |
+| insurance_claim | 100.0% |
 | medical_record | 100.0% |
 | shipping_document | 100.0% |
 | application_form | 100.0% |
 | report | 100.0% |
+| utility_bill | 100.0% |
 
 ## Field accuracy by input format
 
 | Format | Accuracy |
 |---|---|
 | png | 100.0% |
-| jpg | 99.2% |
+| jpg | 100.0% |
 | pdf | 100.0% |
 
 ## Field accuracy by field
@@ -47,7 +48,7 @@ Mean time per document: **4.1 s**
 | id_card.id_number | 100.0% |
 | id_card.id_type | 100.0% |
 | id_card.name | 100.0% |
-| insurance_claim.admission_date | 83.3% |
+| insurance_claim.admission_date | 100.0% |
 | insurance_claim.claim_amount | 100.0% |
 | insurance_claim.claim_number | 100.0% |
 | insurance_claim.claimant_name | 100.0% |
@@ -95,3 +96,13 @@ Mean time per document: **4.1 s**
 | shipping_document.port_of_loading | 100.0% |
 | shipping_document.ship_date | 100.0% |
 | shipping_document.shipper | 100.0% |
+| utility_bill.account_number | 100.0% |
+| utility_bill.amount_due | 100.0% |
+| utility_bill.bill_date | 100.0% |
+| utility_bill.bill_number | 100.0% |
+| utility_bill.billing_period | 100.0% |
+| utility_bill.customer_name | 100.0% |
+| utility_bill.due_date | 100.0% |
+| utility_bill.provider | 100.0% |
+| utility_bill.service_address | 100.0% |
+| utility_bill.units_consumed | 100.0% |
