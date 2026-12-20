@@ -7,5 +7,5 @@
 - [ ] `ruff check .` passes (PEP 8, docstrings)
 - [ ] `python -m pytest -q` passes
 - [ ] New behaviour has a test
-- [ ] README / TUTORIAL updated if usage changed
+- [ ] README updated if usage changed
 - [ ] No real personal documents or data added to `data/samples/` or tests

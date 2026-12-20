@@ -155,7 +155,7 @@ IntelliDoc_IDP/
 ├── Dockerfile  docker-compose.yml  packages.txt  .streamlit/config.toml
 ├── requirements.txt  requirements-dev.txt  pyproject.toml  .env.example
 ├── run_app.ps1  run_api.ps1  run_tests.ps1  run_all.ps1  run_all.sh
-├── README.md  TUTORIAL.md
+├── README.md
 ```
 
 ---
@@ -301,4 +301,3 @@ Face Transformers (MiniLM fine-tuning) · spaCy · scikit-learn · FastAPI ·
 Streamlit · SQLAlchemy (SQLite / PostgreSQL) · boto3 (S3) · Docker ·
 pytest · ruff
 
-A full step-by-step explanation is in **[TUTORIAL.md](TUTORIAL.md)**.

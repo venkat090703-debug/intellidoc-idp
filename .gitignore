@@ -28,3 +28,6 @@ Thumbs.db
 reports_ner_train.log
 reports_eval.log
 reports_nb.log
+
+# Personal study notes (kept locally, not published)
+TUTORIAL.md
